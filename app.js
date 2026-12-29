@@ -71,7 +71,7 @@ const scannerVoice = createCareVoice({
   onDictating: id => farmChat.onDictating(id),
   onDictationStatus: key => farmChat.onDictationStatus(key),
 });
-const farmChat = mountFarmChat(scannerVoice, () => language, answerPhoto);
+const farmChat = mountFarmChat(scannerVoice, () => language, answerPhoto, () => scanCrop === 'other' ? '' : scanCrop);
 window.addEventListener('pagehide', () => {
   scannerVoice.stopReading();
   scannerVoice.stopDictation();

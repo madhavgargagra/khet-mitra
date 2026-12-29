@@ -33,7 +33,7 @@ function prepareOnlinePhoto(image) {
   throw new Error('Could not prepare online photo');
 }
 
-export function mountFarmChat(voice, getLanguage, answerPhoto) {
+export function mountFarmChat(voice, getLanguage, answerPhoto, getCrop) {
   const form = document.querySelector('#farm-chat-form');
   const question = document.querySelector('#farm-question');
   const voiceButton = document.querySelector('#farm-question-voice');
@@ -79,10 +79,11 @@ export function mountFarmChat(voice, getLanguage, answerPhoto) {
   async function requestOnline(text, language, attachment, pending) {
     const turns = [...onlineTurns.slice(-6), { role: 'user', text }];
     const image = attachment ? prepareOnlinePhoto(attachment) : undefined;
+    const crop = image ? getCrop() || undefined : undefined;
     const response = await fetch('./api/farm-chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ language, image, turns }),
+      body: JSON.stringify({ language, image, crop, turns }),
       signal: AbortSignal.any([pending.signal, AbortSignal.timeout(32_000)]),
     });
     if (!response.ok) throw new Error('Online assistant unavailable');

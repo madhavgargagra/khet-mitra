@@ -58,6 +58,7 @@ test('invalid uploads and cross-origin requests do not call the provider', async
   assert.equal((await request({ image, turns, language: 'en' }, { Origin: 'https://example.org' })).status, 403);
   assert.equal((await request({ image: 'https://example.org/file.jpg', turns, language: 'en' })).status, 400);
   assert.equal((await request({ image, turns: [{ role: 'system', text: 'hello' }], language: 'en' })).status, 400);
+  assert.equal((await request({ image, turns, crop: 'unrecognized crop', language: 'en' })).status, 400);
   assert.equal((await request({ image: 'x'.repeat(910_000), turns, language: 'en' })).status, 413);
   assert.equal(calls, 0);
 });
@@ -91,6 +92,35 @@ test('Gemini receives an optional JPEG, the requested language and prior online 
     { inlineData: { mimeType: 'image/jpeg', data: image.split(',')[1] } },
     { text: 'यह आलू है।' },
   ]);
+});
+
+test('Gemini receives localized crop context and separate text-only instructions', async t => {
+  const sent = [];
+  const request = await usingServer(t, {
+    geminiKey: 'gemini-fixture',
+    fetcher: async (_url, options) => {
+      sent.push(JSON.parse(options.body));
+      return Response.json({ candidates: [{ finishReason: 'STOP', content: {
+        parts: [{ text: 'Check the soil.' }]
+      } }] });
+    },
+  });
+  for (const [language, cropName] of [['en', 'Potato'], ['hi', 'आलू']]) {
+    assert.equal((await request({ language, turns, image, crop: 'potato' })).status, 200);
+    const photo = sent.at(-1);
+    const photoInstructions = photo.systemInstruction.parts[0].text;
+    assert.ok(photoInstructions.includes('The farmer selected this crop: ' + cropName));
+    assert.match(photoInstructions, /Do not ask the farmer which crop it is/);
+    assert.match(photoInstructions, /A photo is attached/);
+
+    assert.equal((await request({ language, turns })).status, 200);
+    const text = sent.at(-1);
+    const textInstructions = text.systemInstruction.parts[0].text;
+    assert.match(textInstructions, /No photo was supplied/);
+    assert.match(textInstructions, /Do not claim to see, inspect, or observe/);
+    assert.doesNotMatch(textInstructions, /Distinguish what the photo shows/);
+    assert.deepEqual(text.contents, [{ role: 'user', parts: [{ text: turns[0].text }] }]);
+  }
 });
 
 test('Gemini quota errors are returned without exposing upstream details', async t => {
