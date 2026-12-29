@@ -1,0 +1,10 @@
+{
+  "name": "Khet Mitra",
+  "short_name": "Khet Mitra",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f1f0e4",
+  "theme_color": "#214c38",
+  "icons": [{ "src": "./favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

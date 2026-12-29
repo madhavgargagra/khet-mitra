@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f1f0e4">
+  <meta name="description" content="Keep a field diary, plan crop care and track work from planting to harvest.">
+  <title>Crop Care | Khet Mitra</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="./care.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./care.css">
+  <script type="module" src="./care.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main" data-copy="skip">Skip to content</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="wordmark" href="./"><img width="38" height="38" src="./favicon.svg" alt=""><span data-copy="brandName">Khet Mitra</span></a>
+      <img class="header-farm-helpers" width="512" height="341" src="./farm-helpers.png" alt="">
+    </div>
+  </header>
+  <main id="main" class="shell care-main" tabindex="-1">
+    <p id="notice" role="status" aria-atomic="true"></p>
+    <button id="edit-saved-entry" class="bare" type="button" data-copy="fixSavedEntry" hidden>Fix saved entry</button>
+    <div class="setup-masthead" id="setup-masthead" hidden>
+      <div class="setup-wordmark"><img width="38" height="38" src="./favicon.svg" alt=""><span data-copy="brandName">Khet Mitra</span></div>
+      <div class="setup-guide" id="setup-guide" hidden>
+        <div class="setup-guide-person">
+          <span class="helper-portrait helper-boy" id="setup-guide-avatar" aria-hidden="true"></span>
+          <strong id="setup-guide-name"></strong>
+        </div>
+        <div id="setup-guide-audio"></div>
+        <p id="setup-guide-copy"></p>
+        <p class="voice-status" id="setup-guide-status" role="status"></p>
+      </div>
+    </div>
+    <section class="setup-panel" id="setup-language" aria-labelledby="setup-language-title" hidden>
+      <h1 id="setup-language-title" tabindex="-1"><span lang="en">Choose your language</span><span lang="hi">अपनी भाषा चुनें</span></h1>
+      <fieldset class="language-picker setup-language-picker" aria-labelledby="setup-language-title">
+        <div class="language-picker-grid" id="setup-language-options"></div>
+      </fieldset>
+      <button class="button primary" type="button" id="save-setup-language" data-copy="setupSave">Save and continue</button>
+      <div class="welcome-photo">
+        <img src="./farm.jpg" width="1120" height="630" alt="">
+      </div>
+    </section>
+    <section class="setup-panel" id="setup-text-panel" aria-labelledby="setup-text-size-title" hidden>
+      <button class="bare" id="text-size-change-language" type="button" data-copy="changeLanguage">Change language</button>
+      <h1 id="setup-text-size-title" tabindex="-1" data-copy="textSizeTitle">Choose your text size</h1>
+      <div class="text-size-control">
+        <label for="setup-text-size" data-copy="textSize">Text size</label>
+        <input id="setup-text-size" data-text-size type="range" min="0" max="4" step="1" value="2" list="text-size-stops">
+        <div class="text-size-scale" aria-hidden="true"><span data-copy="textSizeVerySmall">Very small</span><span data-copy="textSizeSmall">Small</span><span data-copy="textSizeNormal">Normal</span><span data-copy="textSizeLarge">Large</span><span data-copy="textSizeVeryLarge">Very large</span></div>
+        <p class="text-size-preview" data-copy="textSizePreview">My crops and farm diary</p>
+      </div>
+      <button class="button primary" id="save-setup-text-size" type="button" data-copy="setupSave">Save and continue</button>
+    </section>
+    <section class="setup-panel" id="setup-profile" aria-labelledby="setup-profile-title" hidden>
+      <button class="bare" id="setup-change-language" type="button" data-copy="changeLanguage">Change language</button>
+      <h1 id="setup-profile-title" tabindex="-1">Sign in</h1>
+      <div id="setup-auth-slot"></div>
+      <div id="setup-sign-in-options" hidden>
+        <button class="bare" id="setup-phone-create" type="button" data-open="signup" data-copy="newHere">New here? Create a diary</button>
+        <details class="secondary-options" id="setup-sign-in-help">
+          <summary data-copy="signInHelp">Sign-in help</summary>
+          <button class="bare" id="setup-phone-recovery" type="button" data-open="phoneRecovery" data-copy="forgotPassphrase">Forgot passphrase?</button>
+          <button class="bare" id="start-diary" type="button" data-open="cycle" data-copy="startWithoutAccount">Use on this device only</button>
+          <button class="bare" type="button" data-continue-draft data-copy="continueDraft" hidden>Continue draft</button>
+          <button class="bare" id="setup-restore" type="button" data-open="account" data-copy="haveBackup">I have a backup key</button>
+          <button class="bare" type="button" data-open="diaryImport" data-copy="importDiary">Import diary</button>
+        </details>
+      </div>
+    </section>
+    <section class="setup-panel" id="restore-pending" aria-labelledby="restore-title" hidden>
+      <h1 id="restore-title" data-copy="restoreTitle">Open your diary</h1>
+      <p id="restore-status" role="status"></p>
+      <button class="button primary" type="button" id="retry-restore" data-copy="retryRestore">Download diary</button>
+    </section>
+    <div id="care-workspace" hidden>
+    <section class="farm-welcome" id="farm-welcome" aria-label="Welcome" data-label="farmWelcomeLabel">
+      <img width="512" height="341" src="./farm-helpers.png" alt="">
+      <div class="farm-welcome-lines">
+        <p data-copy="rahulGreeting">Namaste! I’m Rahul.</p>
+        <p data-copy="gauriGreeting">And I’m Gauri. We’re here to help you care for your crops.</p>
+      </div>
+      <button class="farm-welcome-close" id="dismiss-farm-welcome" type="button" aria-label="Dismiss greeting" data-label="dismissGreeting"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+    </section>
+    <section class="sample-banner" id="sample-banner" aria-labelledby="sample-title" hidden>
+      <div>
+        <h2 id="sample-title" data-copy="sampleTitle">Sample farm</h2>
+        <p data-copy="sampleIntro">Practice changes stay in this sample farm.</p>
+      </div>
+      <div class="workspace-identity">
+        <button class="bare" type="button" id="reset-sample" data-copy="resetSample">Reset sample farm</button>
+        <a class="text-link" href="./" data-copy="leaveSample">Leave sample farm</a>
+      </div>
+    </section>
+    <div class="workspace-bar" id="workspace-bar">
+      <div id="crop-controls" class="crop-controls" hidden>
+        <label class="crop-picker">
+          <span data-copy="cycles">My crops</span>
+          <select id="cycles"></select>
+        </label>
+        <button type="button" class="bare" id="add-crop" data-open="cycle" data-copy="newCycle">Add a crop</button>
+      </div>
+    </div>
+    <button class="button secondary" id="continue-draft" type="button" data-continue-draft data-copy="continueDraft" hidden>Continue draft</button>
+    <section id="plant-page" data-workspace-view="plant" aria-labelledby="plant-page-title">
+      <h1 class="page-title" id="plant-page-title" tabindex="-1" data-copy="plantPage">Plant check</h1>
+    <section id="field" class="field-pane" aria-labelledby="empty-title">
+        <div class="field-intro" id="field-intro" hidden>
+          <div class="field-picture" aria-hidden="true"></div>
+          <h2 id="field-heading" data-copy="field" tabindex="-1">Your field diary</h2>
+          <p id="current-stage" class="field-stage" hidden></p>
+          <div id="stage-strip" class="stage-strip" aria-hidden="true" hidden>
+            <span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <p id="last-watering" hidden></p>
+          <button class="bare" id="undo-final-harvest" type="button" data-copy="undoFinalHarvest" hidden>Undo final harvest</button>
+          <button class="button primary" id="start-next-season" type="button" data-open="nextSeason" data-copy="startNextSeason" hidden>Start next season</button>
+        </div>
+        <div id="empty" class="field-empty">
+          <div>
+            <h2 id="empty-title" data-copy="emptyTitle">Add the crop you’re growing</h2>
+            <p data-copy="emptyBody">Choose a crop and enter when you planted it.</p>
+            <button type="button" class="button primary" data-open="cycle" data-copy="newCycle">Add a crop</button>
+          </div>
+          <img class="empty-farm-helpers" src="./farm-helpers.png" alt="" width="512" height="341">
+        </div>
+        <div id="field-content" hidden>
+          <div class="field-actions quick-actions" id="field-actions" hidden>
+            <button class="button primary" type="button" id="water-shortcut" data-open="quickWater"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C9.5 7 5 11 5 15a7 7 0 0 0 14 0c0-4-4.5-8-7-12Z"/><path d="M8.5 15.5a3.5 3.5 0 0 0 3 3"/></svg><span data-copy="logWater">Log watering</span></button>
+            <button class="button secondary" type="button" id="check-soil" data-open="soilCheck"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15c3-3 6 3 9 0s6-3 9 0M3 20c3-3 6 3 9 0s6-3 9 0M12 12V5m0 4C9 9 7 7 7 4c3 0 5 2 5 5Zm0-2c0-3 2-5 5-5 0 3-2 5-5 5Z"/></svg><span data-copy="checkSoil">Check soil</span></button>
+            <button class="button secondary" type="button" data-open="log"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-copy="log">Add work</span></button>
+            <button class="bare" type="button" id="undo-watering" data-copy="undoWatering" hidden>Undo watering</button>
+          </div>
+          <div class="soil-today" id="soil-today" tabindex="-1" hidden>
+            <p id="soil-today-result"></p>
+            <button class="bare" type="button" data-open="soilCheck" data-copy="checkSoilAgain">Check soil again</button>
+          </div>
+          <section class="field-section" id="today" aria-labelledby="today-title">
+            <h3 id="today-title" data-copy="nextCheck" tabindex="-1">Next check</h3>
+            <p id="care-voice-status" class="voice-status" role="status"></p>
+            <div id="advice"></div>
+            <details class="field-disclosure" id="more-tips" hidden>
+              <summary data-copy="moreTips">Other checks</summary>
+              <div id="more-advice"></div>
+            </details>
+          </section>
+          <div class="field-shortcuts field-section">
+            <a href="#diary" class="field-shortcut">
+              <span class="shortcut-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="15" height="18" rx="2"/><path d="M8 3v18m3-12h6m-6 4h6"/></svg></span>
+              <span><strong data-copy="history">Work diary</strong><span id="field-latest-work"></span></span>
+            </a>
+            <a href="#todo" class="field-shortcut">
+              <span class="shortcut-icon shortcut-task" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 3v3m8-3v3m-8 7 2 2 5-5"/></svg></span>
+              <span><strong data-copy="todoPage">To-do list</strong><span id="field-pending-work"></span></span>
+            </a>
+          </div>
+          <section class="farm-tip-panel" data-farm-tips="plants" aria-labelledby="plants-helper-title">
+            <h3 id="plants-helper-title">Tips from Khet Mitra</h3>
+            <div class="farm-tip-choices">
+              <article class="farm-tip-card">
+                <button class="farm-tip-character" type="button" aria-expanded="false" aria-controls="plants-soil-extra"><span class="helper-portrait helper-boy" aria-hidden="true"></span><span class="helper-more">Another tip</span></button>
+                <p class="farm-tip-message"></p>
+                <p id="plants-soil-extra" class="farm-tip-extra" hidden></p>
+              </article>
+              <article class="farm-tip-card">
+                <button class="farm-tip-character" type="button" aria-expanded="false" aria-controls="plants-notes-extra"><span class="helper-portrait helper-girl" aria-hidden="true"></span><span class="helper-more">Another tip</span></button>
+                <p class="farm-tip-message"></p>
+                <p id="plants-notes-extra" class="farm-tip-extra" hidden></p>
+              </article>
+            </div>
+          </section>
+          <details class="field-disclosure" id="crop-tools">
+            <summary data-copy="cropTools">Crop details and tools</summary>
+            <section class="field-section crop-tool" id="crop-details-panel" aria-labelledby="crop-details-title">
+              <h3 id="crop-details-title" data-copy="cropDetails">Crop details</h3>
+              <p id="field-context"></p>
+              <button class="bare" id="edit-crop-details" type="button" data-open="cycleDetails" data-copy="editCropDetails">Edit crop details</button>
+            </section>
+            <section class="field-section crop-tool" id="observations" aria-labelledby="field-conditions-title">
+              <h3 id="field-conditions-title" data-copy="observations">Field conditions</h3>
+              <div id="conditions-summary"></div>
+              <div class="field-actions" id="observation-actions">
+                <button class="button secondary" type="button" data-open="observation" data-copy="observe">Record conditions</button>
+              </div>
+            </section>
+            <section class="field-section crop-tool" id="online-tools" aria-labelledby="online-tools-title">
+              <h3 id="online-tools-title" tabindex="-1" data-copy="onlineTools">Weather and advice</h3>
+              <p class="quiet" id="online-tools-offline" data-copy="onlineToolsOffline" hidden>Connect to see a fresh forecast or open crop guidance.</p>
+              <div id="online-tools-actions">
+                <button class="button secondary" id="weather" type="button" data-copy="weather">Check weather</button>
+                <ul id="online-guidance"></ul>
+              </div>
+            </section>
+          </details>
+        </div>
+    </section>
+    </section>
+    <section id="diary-page" data-workspace-view="diary" aria-labelledby="diary-page-title" hidden>
+      <div class="page-heading illustrated-heading diary-heading">
+        <div class="heading-copy">
+          <h1 class="page-title" id="diary-page-title" tabindex="-1" data-copy="history">Work diary</h1>
+          <p data-copy="diaryWelcomeLine">Keep a record of the care you give your fields.</p>
+        </div>
+        <button class="button primary" id="diary-add-work" type="button" data-open="log" data-copy="log">Add work</button>
+      </div>
+      <div class="page-empty" data-no-crop hidden>
+        <p data-copy="diaryNeedsCrop">Add a crop to start your diary.</p>
+        <a class="text-link" href="#plant" data-copy="plantPage">Plant check</a>
+      </div>
+      <div id="history" class="workspace-card" data-needs-crop hidden>
+          <section class="field-section" id="harvest-summary" aria-labelledby="harvest-summary-title" hidden>
+            <h2 id="harvest-summary-title" class="page-section-title" data-copy="harvestSummary">Harvest summary</h2>
+            <div id="harvest-totals"></div>
+          </section>
+        <div class="field-section">
+              <div class="diary-filters">
+                <label><span class="sr-only" data-copy="filterDates">Filter by date</span><select id="diary-period">
+                  <option value="all" data-copy="allDates">All dates</option>
+                  <option value="week" data-copy="thisWeek">This week</option>
+                </select></label>
+                <label><span class="sr-only" data-copy="filter">Filter activity</span><select id="filter"></select></label>
+              </div>
+              <ol id="entries" class="entries"></ol>
+              <button id="more" class="button secondary" type="button" data-copy="more" hidden>Show more</button>
+              <details class="secondary-options" id="diary-options">
+                <summary data-copy="diaryOptions">More options</summary>
+                <button id="print-crop" class="bare" type="button" data-copy="printCrop">Print crop summary</button>
+              </details>
+        </div>
+      </div>
+    </section>
+    <section id="todo-page" data-workspace-view="todo" aria-labelledby="todo-page-title" hidden>
+      <div class="page-heading illustrated-heading todo-heading">
+        <div class="heading-copy">
+          <h1 class="page-title" id="todo-page-title" tabindex="-1" data-copy="todoPage">To-do list</h1>
+          <p data-copy="todoWelcomeLine">Make time for the next job in your field.</p>
+        </div>
+        <button class="button primary" type="button" data-open="reminder" data-copy="reminder">Add a reminder</button>
+      </div>
+      <div class="page-empty" data-no-crop hidden>
+        <p data-copy="todoNeedsCrop">Add a crop to set reminders.</p>
+        <a class="text-link" href="#plant" data-copy="plantPage">Plant check</a>
+      </div>
+      <div class="workspace-card field-section" id="reminder-panel" data-needs-crop hidden>
+        <h2 class="page-section-title" id="reminder-summary" tabindex="-1" data-copy="scheduled">Reminders</h2>
+        <div id="reminders"></div>
+        <details class="secondary-options" id="completed-reminders" hidden>
+          <summary data-copy="completedTasks">Completed</summary>
+          <div id="completed-list"></div>
+        </details>
+        <p class="quiet reminder-help" data-copy="reminderAlertsHelp"></p>
+      </div>
+    </section>
+    <section id="account-page" data-workspace-view="account" aria-labelledby="account-page-title" hidden>
+      <div class="page-heading illustrated-heading account-heading">
+        <div class="heading-copy">
+          <h1 class="page-title" id="account-page-title" tabindex="-1" data-copy="accountNav">Account</h1>
+          <p data-copy="accountWelcomeLine">Your farm details and app settings.</p>
+        </div>
+        <img class="farm-helpers" src="./farm-helpers.png" alt="" width="512" height="341">
+      </div>
+      <div class="account-overview workspace-card field-section">
+        <span class="account-avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></svg></span>
+        <div>
+          <h2 class="page-section-title" id="account-name" data-copy="profile">Farm profile</h2>
+          <p id="account-region" hidden></p>
+        </div>
+        <button class="button secondary" type="button" data-open="profile" id="profile-button" data-copy="editProfile">Edit profile</button>
+      </div>
+    <details class="backup-status" id="backup-status">
+      <summary><span id="workspace-status" role="status"></span></summary>
+      <button class="bare" id="backup-sign-in" type="button" data-open="phoneLogin" data-copy="signInAgain" hidden>Sign in again</button>
+      <p id="last-backup" hidden></p>
+    </details>
+      <section class="field-section workspace-card field-readiness" id="field-readiness" aria-labelledby="field-readiness-title">
+        <h2 class="page-section-title" id="field-readiness-title" data-copy="readyForField">Ready for the field</h2>
+        <ul aria-live="polite" aria-relevant="text">
+          <li><span data-copy="diaryNav">Diary</span><strong id="offline-readiness"></strong></li>
+          <li><span data-copy="offlineVoiceTips">Voice tips</span><strong id="offline-voice-tips"></strong></li>
+          <li><span data-copy="scanner">Leaf scanner</span><strong id="offline-scanner"></strong></li>
+        </ul>
+        <p id="offline-access-help" data-copy="offlineAccessHelp" hidden>Open Khet Mitra while connected to prepare offline access.</p>
+        <div id="prepare-scanner" hidden>
+          <p data-copy="offlineScannerHelp">Run one scan while online to use the scanner offline.</p>
+          <a class="button secondary" id="field-open-scanner" href="./scanner.html?app=1" data-copy="openScanner">Open scanner</a>
+        </div>
+      </section>
+      <section class="field-section workspace-card" id="farm-settings" aria-labelledby="settings-title">
+        <h2 class="page-section-title" id="settings-title" data-copy="farmSettings">Farm settings</h2>
+        <fieldset id="care-language" class="language-picker" hidden>
+          <legend data-copy="language">Language</legend>
+          <div class="language-picker-grid" id="account-language-options"></div>
+        </fieldset>
+        <div class="text-size-control">
+          <label for="account-text-size" data-copy="textSize">Text size</label>
+          <input id="account-text-size" data-text-size type="range" min="0" max="4" step="1" value="2" list="text-size-stops">
+          <div class="text-size-scale" aria-hidden="true"><span data-copy="textSizeVerySmall">Very small</span><span data-copy="textSizeSmall">Small</span><span data-copy="textSizeNormal">Normal</span><span data-copy="textSizeLarge">Large</span><span data-copy="textSizeVeryLarge">Very large</span></div>
+          <p class="text-size-preview" data-copy="textSizePreview">My crops and farm diary</p>
+        </div>
+        <button class="button secondary" type="button" id="account-tools" data-open="account" data-copy="backupAndSignIn">Backup and sign-in</button>
+      </section>
+    </section>
+    </div>
+    <noscript>Enable JavaScript to use Crop Care.</noscript>
+  </main>
+  <datalist id="text-size-stops"><option value="0"></option><option value="1"></option><option value="2"></option><option value="3"></option><option value="4"></option></datalist>
+  <div id="workspace-editor-slot"></div>
+  <dialog id="editor" aria-labelledby="editor-title">
+    <form id="editor-form" class="voice-form">
+      <div class="editor-heading">
+        <h2 id="editor-title"></h2>
+        <button class="button secondary" id="editor-voice-toggle" type="button" data-copy="showVoiceHelp" aria-controls="editor-fields" aria-expanded="false" hidden>Show voice help</button>
+      </div>
+      <div id="editor-fields" class="editor-fields"></div>
+      <p id="editor-error" role="status"></p>
+      <p id="editor-context" class="editor-context" hidden></p>
+      <div class="editor-actions">
+        <button class="button primary" id="save" type="submit" data-copy="save">Save</button>
+        <button class="button secondary" id="close" type="button" data-copy="close">Close</button>
+        <button class="bare" id="discard-draft" type="button" data-copy="discardDraft" hidden>Discard draft</button>
+        <button class="bare danger" id="remove-entry" type="button" data-copy="removeEntry" hidden>Remove entry</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="sample-reset-dialog" aria-labelledby="sample-reset-title" aria-describedby="sample-reset-body">
+    <form method="dialog">
+      <h2 id="sample-reset-title" data-copy="resetSampleQuestion">Reset the sample farm?</h2>
+      <p id="sample-reset-body" data-copy="resetSampleBody">This clears your practice changes and restores the starting sample diary.</p>
+      <div class="editor-actions">
+        <button class="button secondary" type="submit" value="cancel" data-copy="cancel" autofocus>Cancel</button>
+        <button class="button primary" type="submit" id="sample-reset-confirm" value="reset" data-copy="resetSample">Reset sample farm</button>
+      </div>
+    </form>
+  </dialog>
+  <nav class="workspace-nav" id="workspace-nav" aria-label="Farm pages" data-label="farmPages" hidden>
+    <div class="workspace-nav-inner">
+      <a href="#plant" data-workspace-link="plant">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-7m0 1c-5 0-8-3-8-8 5 0 8 3 8 8Zm0-3c0-5 3-8 8-8 0 5-3 8-8 8Z"/></svg></span><span data-copy="plantNav">Plants</span>
+      </a>
+      <a href="#diary" data-workspace-link="diary">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="15" height="18" rx="2"/><path d="M8 3v18m3-12h6m-6 4h6"/></svg></span><span data-copy="diaryNav">Diary</span>
+      </a>
+      <a href="./scanner.html?app=1#scanner" data-workspace-link="scan" class="scan-tab" id="scan-link">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h2l1-2h2l1 2h2m3 2h2v4m0 5v4h-4m-10 0H3v-4m0-5V7h2"/><circle cx="12" cy="12" r="3.5"/></svg></span><span data-copy="scanNav">Scan</span>
+      </a>
+      <a href="#todo" data-workspace-link="todo">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 3v3m8-3v3m-8 7 2 2 5-5"/></svg></span><span data-copy="todoNav">To-do</span>
+      </a>
+      <a href="#account" data-workspace-link="account">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/></svg></span><span data-copy="accountNav">Account</span>
+      </a>
+    </div>
+  </nav>
+  <footer><div class="shell footer-inner"><span data-copy="brandName">Khet Mitra</span></div></footer>
+  <section id="crop-print" aria-labelledby="crop-print-title"></section>
+</body>
+</html>

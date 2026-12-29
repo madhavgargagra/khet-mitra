@@ -1,0 +1,13 @@
+[
+  ["apple", "scab"], ["apple", "blackRot"], ["apple", "cedarRust"], ["apple", "healthy"],
+  ["blueberry", "healthy"], ["cherry", "powderyMildew"], ["cherry", "healthy"],
+  ["maize", "grayLeafSpot"], ["maize", "commonRust"], ["maize", "northernBlight"], ["maize", "healthy"],
+  ["grape", "blackRot"], ["grape", "esca"], ["grape", "isariopsis"], ["grape", "healthy"],
+  ["orange", "citrusGreening"], ["peach", "bacterialSpot"], ["peach", "healthy"],
+  ["pepper", "bacterialSpot"], ["pepper", "healthy"], ["potato", "earlyBlight"],
+  ["potato", "lateBlight"], ["potato", "healthy"], ["raspberry", "healthy"],
+  ["soybean", "healthy"], ["squash", "powderyMildew"], ["strawberry", "leafScorch"], ["strawberry", "healthy"],
+  ["tomato", "bacterialSpot"], ["tomato", "earlyBlight"], ["tomato", "lateBlight"],
+  ["tomato", "leafMold"], ["tomato", "septoria"], ["tomato", "spiderMites"], ["tomato", "targetSpot"],
+  ["tomato", "yellowCurl"], ["tomato", "mosaic"], ["tomato", "healthy"]
+]

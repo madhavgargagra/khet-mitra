@@ -1,0 +1,11 @@
+vendor/plant-disease*.onnx
+node_modules/
+.hallmark/
+.env
+.env.*
+!.env.example
+
+backend/*.db
+backend/*.db-*
+__pycache__/
+.venv/
