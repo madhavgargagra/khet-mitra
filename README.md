@@ -1,5 +1,7 @@
 # Khet Mitra
 
+**[Try the live sample farm](https://khet-mitra.onrender.com/?sample=1)** · No sign-in required.
+
 Khet Mitra (खेत मित्र) is a farm workspace in English, Hindi, Punjabi, Gujarati, Marathi, Telugu, and Tamil. **Crop Care** manages crop cycles, activity records, observations and reminders offline. **Scan** offers online chat about any crop photo and an offline leaf check for 14 crops recognized by the bundled model. See the [Crop Care system design and API setup](./CROP-CARE.md) and [release checklist](./RELEASE-CHECKLIST.md).
 
 ## Run locally
