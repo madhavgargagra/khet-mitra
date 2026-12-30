@@ -157,7 +157,7 @@ export const copy = {
   signInLimited:['Too many attempts. Wait a few minutes and try again.','बहुत बार कोशिश हुई। कुछ मिनट बाद फिर कोशिश करें।'],
   keepDiariesSeparate:['This browser already has a diary. Use a fresh browser profile to open a different diary.','इस ब्राउज़र में पहले से एक डायरी है। दूसरी डायरी खोलने के लिए अलग ब्राउज़र प्रोफ़ाइल इस्तेमाल करें।'],
   sameDiaryRequired:['Use the phone number linked to the diary on this device.','इस डिवाइस की डायरी से जुड़ा फ़ोन नंबर इस्तेमाल करें।'],
-  phoneServiceError:['Sign-in is unavailable. Check your connection and try again.','अभी साइन इन नहीं हो सका। इंटरनेट जाँचें और फिर कोशिश करें।'],
+  phoneServiceError:['Phone sign-in is unavailable right now. You can try the sample farm without signing in.','फ़ोन से साइन इन की सुविधा अभी उपलब्ध नहीं है। आप बिना साइन इन किए नमूना खेत आज़मा सकते हैं।'],
   restoreTitle:['Open your diary','अपनी डायरी खोलें'],
   restoreWaiting:['Connect to the internet to download your diary.','अपनी डायरी डाउनलोड करने के लिए इंटरनेट से जुड़ें।'],
   restoreWorking:['Downloading your diary…','आपकी डायरी डाउनलोड हो रही है…'],
