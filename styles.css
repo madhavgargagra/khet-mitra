@@ -156,7 +156,7 @@ body:has(.workspace-nav:not([hidden])) { padding-bottom: calc(3.9rem + env(safe-
 .workspace-scanner .scanner { padding-block: clamp(1.1rem, 5vw, 2.4rem); }
 .workspace-scanner #scanner { font-size: clamp(2rem, 5vw, 3rem); }
 .workspace-scanner #dropzone { background: var(--tomato-wash); border-color: var(--tomato); margin-top: .55rem; }
-.workspace-scanner #take { background: var(--tomato); border-color: var(--tomato); }
+.workspace-scanner #take { background: var(--tomato); border-color: var(--tomato); color: var(--white); }
 .workspace-scanner #take:hover { background: var(--green-hover); border-color: var(--green-hover); }
 .scanner-photo-example { display: none; }
 .workspace-scanner .scanner-photo-example { display: block; position: relative; max-width: 21rem; margin-top: .65rem; border-radius: .65rem; overflow: clip; }

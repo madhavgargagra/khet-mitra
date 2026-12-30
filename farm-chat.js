@@ -47,6 +47,7 @@ export function mountFarmChat(voice, getLanguage, answerPhoto, getCrop) {
   const say = key => farmChatText(key, getLanguage());
   const careText = key => bilingual('care', key, getLanguage(), copy);
   let image;
+  let photoLoading = false;
   let available = false;
   let availabilityCheck;
   let onlineTurns = [];
@@ -58,12 +59,12 @@ export function mountFarmChat(voice, getLanguage, answerPhoto, getCrop) {
   function renderState() {
     const status = request ? 'waiting' : error;
     notice.textContent = status ? say(status) : '';
-    send.disabled = !question.value.trim() || Boolean(request) || dictating;
+    send.disabled = !question.value.trim() || Boolean(request) || dictating || photoLoading;
     online.hidden = onlineNote.hidden = !available || !navigator.onLine;
     online.disabled = online.hidden || send.disabled;
     voiceButton.disabled = Boolean(request);
     question.readOnly = Boolean(request);
-    form.setAttribute('aria-busy', String(Boolean(request)));
+    form.setAttribute('aria-busy', String(Boolean(request) || photoLoading));
   }
 
   async function refreshAvailability() {
@@ -174,10 +175,11 @@ export function mountFarmChat(voice, getLanguage, answerPhoto, getCrop) {
     }
   }
 
-  function setPhoto(next) {
+  function setPhoto(next, { loading = false } = {}) {
     request?.abort();
     request = undefined;
     image = next;
+    photoLoading = loading;
     onlineTurns = [];
     error = undefined;
     renderState();

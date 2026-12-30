@@ -1,7 +1,7 @@
 import { hostedScannerModel } from './scanner-assets.js';
 import { voiceClips } from './voice-clips.js';
 
-const cacheName = 'leafcheck-care-v93';
+const cacheName = 'leafcheck-care-v94';
 const scannerCache = 'leafcheck-scanner-v1';
 const root = new URL('./', self.location);
 const diaryFiles = ['', 'index.html', 'styles.css', 'care.css', 'care.js', 'care-store.js', 'care-rules.js',

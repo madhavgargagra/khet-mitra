@@ -128,13 +128,17 @@ function clearPhoto() {
 }
 
 async function showPhoto(url, name, sample, ticket) {
+  farmChat.setPhoto(null, { loading: true });
   const image = new Image();
   image.src = url;
   try {
     await image.decode();
   } catch {
     if (!sample) URL.revokeObjectURL(url);
-    if (ticket === revision) setStatus(sample ? 'sampleError' : 'badImage');
+    if (ticket === revision) {
+      farmChat.setPhoto(null);
+      setStatus(sample ? 'sampleError' : 'badImage');
+    }
     return;
   }
   if (ticket !== revision) {

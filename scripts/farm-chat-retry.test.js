@@ -61,6 +61,7 @@ function mountScanner(t, language, responses, {
   return {
     ask, requests, question, jpeg, transcript: get('#farm-chat-turns'),
     notice: get('#farm-chat-status'), online: get('#farm-chat-online'),
+    setPhoto: scanner.setPhoto,
     setConnected(connected) {
       network.onLine = connected;
       connectionEvents.get(connected ? 'online' : 'offline')();
@@ -122,6 +123,21 @@ test('an explicitly disabled online service does not schedule another check', as
   await flush();
   assert.equal(scanner.online.hidden, true);
   assert.equal(schedule.mock.callCount(), 0);
+});
+
+test('a draft waits for its selected photo to load before submitting', async t => {
+  const scanner = mountScanner(t, 'en', [200], { attachPhoto: false });
+  const draft = scanner.question.value;
+  scanner.setPhoto(null, { loading: true });
+  await scanner.ask();
+  assert.equal(scanner.online.disabled, true);
+  assert.equal(scanner.requests.length, 0);
+  assert.equal(scanner.question.value, draft);
+
+  scanner.setPhoto({ naturalWidth: 500, naturalHeight: 500 });
+  await scanner.ask();
+  assert.equal(scanner.requests[0].image, scanner.jpeg);
+  assert.equal(scanner.requests[0].turns[0].text, draft);
 });
 
 test('Ask online retries a 502 exactly once with the same photo and question', async t => {
