@@ -80,12 +80,22 @@ export function mountFarmChat(voice, getLanguage, answerPhoto, getCrop) {
     const turns = [...onlineTurns.slice(-6), { role: 'user', text }];
     const image = attachment ? prepareOnlinePhoto(attachment) : undefined;
     const crop = image ? getCrop() || undefined : undefined;
-    const response = await fetch('./api/farm-chat', {
+    const options = {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ language, image, crop, turns }),
+    };
+    const submit = () => fetch('./api/farm-chat', {
+      ...options,
       signal: AbortSignal.any([pending.signal, AbortSignal.timeout(32_000)]),
     });
+    let response = await submit();
+    if (response.status === 502) {
+      void response.body?.cancel().catch(() => {});
+      await new Promise(resolve => setTimeout(resolve, 800));
+      pending.signal.throwIfAborted();
+      response = await submit();
+    }
     if (!response.ok) throw new Error('Online assistant unavailable');
     const { answer } = await response.json();
     if (typeof answer !== 'string' || !answer.trim()) throw new Error('Empty online answer');
