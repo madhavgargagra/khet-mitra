@@ -10,6 +10,7 @@ const topics = [
   ['plantingLocal', /sow|planting|when to plant|बुवाई|बोना|ਬਿਜਾਈ|વાવણી|पेरणी|విత్త|விதைப்பு/iu],
   ['harvestDetail', /harvest|ripen|कटाई|पक गई|ਵਾਢੀ|લણણી|કાપણી|काढणी|కోత|அறுவடை/iu],
 ];
+const availabilityRetryDelays = [0, 1500, 4000, 10_000, 20_000, 30_000];
 
 export function localQuestionTip(question, language) {
   const topic = topics.find(([, pattern]) => pattern.test(question.normalize('NFC')))?.[0];
@@ -47,6 +48,7 @@ export function mountFarmChat(voice, getLanguage, answerPhoto, getCrop) {
   const careText = key => bilingual('care', key, getLanguage(), copy);
   let image;
   let available = false;
+  let availabilityCheck;
   let onlineTurns = [];
   let request;
   let error;
@@ -65,15 +67,36 @@ export function mountFarmChat(voice, getLanguage, answerPhoto, getCrop) {
   }
 
   async function refreshAvailability() {
-    if (navigator.onLine) {
-      try {
-        const response = await fetch('./api/farm-chat', { cache: 'no-store', signal: AbortSignal.timeout(5000) });
-        available = response.ok && (await response.json()).available === true;
-      } catch {
-        available = false;
+    if (!navigator.onLine || availabilityCheck) return;
+    const check = new AbortController();
+    availabilityCheck = check;
+    try {
+      for (const delay of availabilityRetryDelays) {
+        if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+        if (check.signal.aborted || !navigator.onLine) return;
+        try {
+          const response = await fetch('./api/farm-chat', {
+            cache: 'no-store',
+            signal: AbortSignal.any([check.signal, AbortSignal.timeout(5000)]),
+          });
+          if ([502, 503, 504].includes(response.status)) {
+            void response.body?.cancel().catch(() => {});
+            continue;
+          }
+          const ready = response.ok && (await response.json()).available === true;
+          if (!check.signal.aborted) available = ready;
+          return;
+        } catch {
+          // A cold start can also time out before the gateway returns a response.
+        }
+      }
+      if (!check.signal.aborted) available = false;
+    } finally {
+      if (availabilityCheck === check) {
+        availabilityCheck = undefined;
+        renderState();
       }
     }
-    renderState();
   }
 
   async function requestOnline(text, language, attachment, pending) {
@@ -184,7 +207,11 @@ export function mountFarmChat(voice, getLanguage, answerPhoto, getCrop) {
   question.addEventListener('input', renderState);
   voiceButton.addEventListener('click', () => voice.dictate(question, getLanguage()));
   window.addEventListener('online', () => void refreshAvailability());
-  window.addEventListener('offline', renderState);
+  window.addEventListener('offline', () => {
+    availabilityCheck?.abort();
+    availabilityCheck = undefined;
+    renderState();
+  });
   void refreshAvailability();
   renderState();
   return { setPhoto, onDictating, onDictationStatus, renderLanguage, focusQuestion: () => question.focus({ preventScroll: true }) };
