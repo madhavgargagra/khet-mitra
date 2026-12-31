@@ -6,7 +6,7 @@ import { copy, savedTextSize } from './care-copy.js';
 import { mountFarmTips } from './farm-tips.js';
 import { mountFarmChat } from './farm-chat.js';
 import { greenLeafFrame } from './scanner-match.js';
-import { adjustPhotoCrop } from './photo-crop.js';
+import { adjustPhotoCrop, keepsCenteredScanView } from './photo-crop.js';
 import { farmChatText } from './farm-chat-copy.js';
 import { bilingual, localize, supportedLanguage } from './languages.js';
 
@@ -199,7 +199,7 @@ byId('crop-photo').addEventListener('click', () => {
   const image = selection.sourceImage ?? selection.image;
   cropEdit = { image };
   cropImage.src = image.src;
-  showCropFrame(selection.cropFrame ?? { left:.06, top:.06, right:.94, bottom:.94 });
+  showCropFrame(selection.cropFrame ?? { left:0, top:0, right:1, bottom:1 });
   byId('photo-crop-status').textContent = '';
   cropDialog.showModal();
 });
@@ -299,6 +299,16 @@ function cameraViews(image) {
   return frame ? [preparePixels(image, 224 / 256, frame), preparePixels(image, 240 / 256, frame)] : [];
 }
 
+function scanViews({ image, sourceImage, cropFrame }) {
+  return [224 / 256, 240 / 256].map((fraction, index) => {
+    if (!cropFrame) return preparePixels(image, fraction);
+    if (keepsCenteredScanView(cropFrame, sourceImage.naturalWidth, sourceImage.naturalHeight, fraction)) {
+      return preparePixels(sourceImage, fraction);
+    }
+    return preparePixels(image, index === 0 ? 1 : fraction, undefined, true);
+  });
+}
+
 function finishAnalysis(prediction) {
   const request = activeRequest;
   activeRequest = undefined;
@@ -330,9 +340,7 @@ function analyzePhoto() {
   const promise = new Promise(done => { resolve = done; });
   activeRequest = { id, promise, resolve };
   try {
-    const cropped = Boolean(selection.cropFrame);
-    const views = [preparePixels(selection.image, cropped ? 1 : 224 / 256, undefined, cropped),
-      preparePixels(selection.image, 240 / 256, undefined, cropped)];
+    const views = scanViews(selection);
     const reframed = selection.camera && !selection.cropFrame ? cameraViews(selection.image) : [];
     const context = selection.camera && selection.sourceImage
       ? [preparePixels(selection.sourceImage, 224 / 256), preparePixels(selection.sourceImage, 240 / 256)] : [];

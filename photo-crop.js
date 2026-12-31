@@ -16,3 +16,11 @@ export function adjustPhotoCrop(frame, handle, dx, dy) {
     bottom: handle.includes('s') ? clamp(frame.bottom + dy, frame.top + minimumSide, 1) : frame.bottom,
   };
 }
+
+export function keepsCenteredScanView(frame, width, height, fraction) {
+  const side = Math.min(width, height) * fraction;
+  const x = (width - side) / 2;
+  const y = (height - side) / 2;
+  return frame.left * width <= x && frame.top * height <= y &&
+    frame.right * width >= x + side && frame.bottom * height >= y + side;
+}
