@@ -335,10 +335,13 @@ function analyzePhoto() {
   const promise = new Promise(done => { resolve = done; });
   activeRequest = { id, promise, resolve };
   try {
-    const views = [preparePixels(selection.image, 224 / 256)];
+    const views = [preparePixels(selection.image, selection.cropFrame ? 1 : 224 / 256)];
     if (!selection.sample) views.push(preparePixels(selection.image, 240 / 256));
-    const reframed = selection.camera ? cameraViews(selection.image) : [];
-    getWorker().postMessage({ requestId: id, views, reframed }, [...views, ...reframed].map(pixels => pixels.buffer));
+    const reframed = selection.camera && !selection.cropFrame ? cameraViews(selection.image) : [];
+    const context = selection.camera && selection.sourceImage
+      ? [preparePixels(selection.sourceImage, 224 / 256), preparePixels(selection.sourceImage, 240 / 256)] : [];
+    getWorker().postMessage({ requestId: id, views, reframed, context },
+      [...views, ...reframed, ...context].map(pixels => pixels.buffer));
   } catch {
     finishAnalysis();
   }

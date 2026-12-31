@@ -18,10 +18,15 @@ export function comparePhotoViews(primary, wider) {
 export function resolveReframedMatch(original, reframed) {
   const match = comparePhotoViews(...original);
   if (!reframed.length || (!match.unstable && passesMatchThreshold(match))) return match;
-  const focused = comparePhotoViews(...reframed);
-  const hasSupport = original.some(view => view.id === focused.id);
-  const hasConflict = original.some(view => view.id !== focused.id && passesMatchThreshold(view));
-  return !focused.unstable && passesMatchThreshold(focused) && hasSupport && !hasConflict ? focused : match;
+  const focused = confirmPhotoContext(comparePhotoViews(...reframed), original);
+  return !focused.unstable && passesMatchThreshold(focused) ? focused : match;
+}
+
+export function confirmPhotoContext(candidate, original) {
+  const context = comparePhotoViews(...original);
+  return context.unstable || context.id !== candidate.id || context.margin < minimumMargin
+    ? { ...candidate, unstable: true }
+    : candidate;
 }
 
 export function greenLeafFrame(rgba, grid, width, height) {

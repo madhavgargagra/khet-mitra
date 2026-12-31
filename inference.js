@@ -1,5 +1,5 @@
 import { hostedScannerModel } from './scanner-assets.js';
-import { comparePhotoViews, passesMatchThreshold, resolveReframedMatch } from './scanner-match.js';
+import { comparePhotoViews, confirmPhotoContext, passesMatchThreshold, resolveReframedMatch } from './scanner-match.js';
 
 const modelPath = new URL('./vendor/plant-disease.onnx', import.meta.url);
 
@@ -28,7 +28,7 @@ async function predict(session, Tensor, pixels) {
   return { id:best.id, score:1 / total, margin:(1 - Math.exp(ranked[1].logit - best.logit)) / total };
 }
 
-self.onmessage = async ({ data: { requestId, views, reframed = [] } }) => {
+self.onmessage = async ({ data: { requestId, views, reframed = [], context = [] } }) => {
   try {
     sessionPromise ??= loadModel().catch((error) => {
       sessionPromise = undefined;
@@ -42,7 +42,13 @@ self.onmessage = async ({ data: { requestId, views, reframed = [] } }) => {
     if (initial.unstable || !passesMatchThreshold(initial)) {
       for (const pixels of reframed) reframedPredictions.push(await predict(session, Tensor, pixels));
     }
-    self.postMessage({ requestId, match:resolveReframedMatch(predictions, reframedPredictions), predictions, reframedPredictions });
+    let match = resolveReframedMatch(predictions, reframedPredictions);
+    const contextPredictions = [];
+    if (context.length && !match.unstable && passesMatchThreshold(match)) {
+      for (const pixels of context) contextPredictions.push(await predict(session, Tensor, pixels));
+      match = confirmPhotoContext(match, contextPredictions);
+    }
+    self.postMessage({ requestId, match, predictions, reframedPredictions, contextPredictions });
   } catch (error) {
     console.error('LeafCheck inference failed:', error instanceof Error ? error.message : String(error));
     self.postMessage({ requestId, failed: true });

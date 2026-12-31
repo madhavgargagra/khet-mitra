@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { comparePhotoViews, greenLeafFrame, passesMatchThreshold, resolveReframedMatch } from '../scanner-match.js';
+import { comparePhotoViews, confirmPhotoContext, greenLeafFrame, passesMatchThreshold, resolveReframedMatch } from '../scanner-match.js';
 import { healthyScan, matchesCrop, scanClasses, scanCrop, scanCropName, scanCrops, scanHint } from '../scan-catalog.js';
 import { conditions } from '../conditions.js';
 import { languageCodes } from '../languages.js';
@@ -51,7 +51,7 @@ test('camera framing finds an off-center green leaf and ignores a neutral backgr
   assert.ok(frame.size < 1200);
 });
 
-test('a reframed match must pass both thresholds, agree with an original view and have no strong conflict', () => {
+test('a reframed match must pass both thresholds and agree with both original views', () => {
   const weak = { id:29, score:.53, margin:.24 };
   const strong = { id:29, score:.82, margin:.39 };
   const conflict = { ...strong, id:32 };
@@ -59,6 +59,17 @@ test('a reframed match must pass both thresholds, agree with an original view an
   assert.deepEqual(resolveReframedMatch([weak, weak], [strong, weak]), weak);
   assert.deepEqual(resolveReframedMatch([weak, weak], [conflict, conflict]), weak);
   assert.equal(resolveReframedMatch([weak, conflict], [strong, strong]).unstable, true);
+});
+
+test('a confident manual crop stays inconclusive when wider views are ambiguous or disagree', () => {
+  const cropped = { id:32, score:.96, margin:.93 };
+  const narrow = { id:32, score:.86, margin:.77 };
+  const ambiguous = { id:32, score:.46, margin:.04 };
+  const different = { id:18, score:.57, margin:.30 };
+  assert.equal(confirmPhotoContext(cropped, [narrow, ambiguous]).unstable, true);
+  assert.equal(confirmPhotoContext(cropped, [narrow, different]).unstable, true);
+  assert.deepEqual(resolveReframedMatch([narrow, ambiguous], [cropped, cropped]), ambiguous);
+  assert.deepEqual(confirmPhotoContext(cropped, [narrow, { id:32, score:.58, margin:.24 }]), cropped);
 });
 
 test('recognized non-tomato matches require the farmer’s selected crop and consistent photo views', () => {
