@@ -63,12 +63,11 @@
                   <button class="button secondary" id="take" type="button"><svg aria-hidden="true"><use href="#i-camera"></use></svg><span data-text="camera">Use camera</span></button>
                   <button class="button secondary" id="pick" type="button"><svg aria-hidden="true"><use href="#i-upload"></use></svg><span data-text="choose">Choose photo</span></button>
                 </div>
-                <button class="text-link" type="button" id="example" data-text="example">Try a sample photo</button>
               </div>
               <input id="file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
               <input id="capture" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
               <div class="preview" id="preview" hidden>
-                <img id="preview-image" loading="lazy" src="./sample.jpg" width="160" height="160" alt="">
+                <img id="preview-image" width="160" height="160" alt="">
                 <div class="preview-details">
                   <p id="filename"></p>
                   <label class="quick-scan-crop"><span data-chat="quickChoose">Crop in the photo</span>
@@ -123,16 +122,23 @@
   </main>
   <dialog id="photo-crop-dialog" aria-labelledby="photo-crop-title">
     <h2 id="photo-crop-title" data-chat="cropPhoto">Crop photo</h2>
-    <p id="photo-crop-help" data-chat="cropPhotoHelp">Drag the picture to center one leaf. Zoom in if needed.</p>
-    <canvas id="photo-crop-preview" width="320" height="320" tabindex="0"
-      aria-labelledby="photo-crop-title" aria-describedby="photo-crop-help"></canvas>
-    <label class="photo-crop-zoom">
-      <span data-chat="cropZoom">Zoom</span>
-      <input id="photo-crop-zoom" type="range" min="1" max="4" value="1" step=".05">
-    </label>
+    <p id="photo-crop-help" data-chat="cropPhotoHelp">Drag the edges or corners to trim the photo around the leaf.</p>
+    <div id="photo-crop-preview" aria-describedby="photo-crop-help">
+      <img id="photo-crop-image" alt="">
+      <div id="photo-crop-frame" tabindex="0" data-crop-handle="move">
+        <button type="button" data-crop-handle="nw"></button>
+        <button type="button" data-crop-handle="n"></button>
+        <button type="button" data-crop-handle="ne"></button>
+        <button type="button" data-crop-handle="w"></button>
+        <button type="button" data-crop-handle="e"></button>
+        <button type="button" data-crop-handle="sw"></button>
+        <button type="button" data-crop-handle="s"></button>
+        <button type="button" data-crop-handle="se"></button>
+      </div>
+    </div>
     <div class="upload-actions">
       <button class="button secondary" id="cancel-photo-crop" type="button" data-chat="cropCancel">Cancel</button>
-      <button class="button primary" id="apply-photo-crop" type="button" data-chat="cropApply">Use this crop</button>
+      <button class="button primary" id="apply-photo-crop" type="button" data-chat="cropApply">Use cropped photo</button>
     </div>
     <p id="photo-crop-status" class="voice-status" role="status"></p>
   </dialog>

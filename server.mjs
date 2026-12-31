@@ -28,7 +28,7 @@ const files = new Set([
   'care-rules.js', 'care-copy.js', 'care-voice.js', 'care-spoken-values.js', 'care-import.js', 'care-sw.js', 'care.webmanifest',
   'app.js', 'farm-chat.js', 'farm-chat-copy.js', 'conditions.js', 'messages.js', 'inference.js', 'scanner-assets.js', 'scanner-match.js', 'scan-catalog.js', 'scanner-catalog.json', 'favicon.svg', 'leaf.jpg', 'sample.jpg', 'farm.jpg', 'farm-tools.jpg', 'farm-lines.svg', 'farm-helpers.png', 'farm-tips.js', 'languages.js', 'regional-copy.js', 'voice-clips.js',
   'vendor/ort.wasm.min.mjs', 'vendor/ort-wasm-simd-threaded.mjs', 'vendor/ort-wasm-simd-threaded.wasm',
-  'vendor/plant-disease.onnx'
+  'vendor/plant-disease.onnx', 'photo-crop.js'
 ]);
 
 async function proxy(request, response, url) {

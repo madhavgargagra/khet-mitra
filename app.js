@@ -6,6 +6,7 @@ import { copy, savedTextSize } from './care-copy.js';
 import { mountFarmTips } from './farm-tips.js';
 import { mountFarmChat } from './farm-chat.js';
 import { greenLeafFrame } from './scanner-match.js';
+import { adjustPhotoCrop } from './photo-crop.js';
 import { farmChatText } from './farm-chat-copy.js';
 import { bilingual, localize, supportedLanguage } from './languages.js';
 
@@ -20,7 +21,8 @@ const cropPicker = byId('scan-crop');
 const reportActions = byId('report-actions');
 const cropDialog = byId('photo-crop-dialog');
 const cropPreview = byId('photo-crop-preview');
-const cropZoom = byId('photo-crop-zoom');
+const cropImage = byId('photo-crop-image');
+const cropFrame = byId('photo-crop-frame');
 const applyCrop = byId('apply-photo-crop');
 
 const params = new URLSearchParams(location.search);
@@ -112,7 +114,13 @@ function renderLanguage() {
       else node.setAttribute(attribute, translation);
     }
   }
-  if (selection?.sample) byId('filename').textContent = farmChatText('examplePhoto', language);
+  const labels = { n:'cropTop', w:'cropLeft', e:'cropRight', s:'cropBottom' };
+  for (const handle of cropPreview.querySelectorAll('[data-crop-handle]')) {
+    const direction = handle.dataset.cropHandle;
+    const label = direction === 'move' ? farmChatText('cropMove', language)
+      : [...direction].map(edge => farmChatText(labels[edge], language)).join(' · ');
+    handle.setAttribute('aria-label', label);
+  }
   setStatus(statusKey);
   renderCareReport();
 }
@@ -125,7 +133,7 @@ function resetAnalysis() {
 }
 
 function clearPhoto() {
-  if (selection && !selection.sample) URL.revokeObjectURL(selection.url);
+  if (selection) URL.revokeObjectURL(selection.url);
   selection = undefined;
   previewImage.removeAttribute('src');
   preview.hidden = true;
@@ -134,30 +142,30 @@ function clearPhoto() {
   resetAnalysis();
 }
 
-async function showPhoto(url, name, sample, ticket, camera = false) {
+async function showPhoto(url, name, ticket, camera) {
   farmChat.setPhoto(null, { loading: true });
   const image = new Image();
   image.src = url;
   try {
     await image.decode();
   } catch {
-    if (!sample) URL.revokeObjectURL(url);
+    URL.revokeObjectURL(url);
     if (ticket === revision) {
       farmChat.setPhoto(null);
-      setStatus(sample ? 'sampleError' : 'badImage');
+      setStatus('badImage');
     }
     return;
   }
   if (ticket !== revision) {
-    if (!sample) URL.revokeObjectURL(url);
+    URL.revokeObjectURL(url);
     return;
   }
-  selection = { image, url, sample, camera };
+  selection = { image, url, camera };
   previewImage.src = url;
-  byId('filename').textContent = sample ? farmChatText('examplePhoto', language) : name;
+  byId('filename').textContent = name;
   dropzone.hidden = true;
   preview.hidden = false;
-  scanCrop = sample ? 'tomato' : defaultCrop || (linkedCrop ? 'other' : '');
+  scanCrop = defaultCrop || (linkedCrop ? 'other' : '');
   cropPicker.value = scanCrop;
   farmChat.setPhoto(image);
   setStatus();
@@ -175,90 +183,74 @@ function chooseFile(file, camera = false) {
     setStatus('tooBig');
   } else {
     setStatus();
-    void showPhoto(URL.createObjectURL(file), file.name, false, ticket, camera);
+    void showPhoto(URL.createObjectURL(file), file.name, ticket, camera);
   }
 }
 
-function cropSquare() {
-  const { image, x, y } = cropEdit;
-  const size = Math.min(image.naturalWidth, image.naturalHeight) / Number(cropZoom.value);
-  return {
-    x: Math.min(image.naturalWidth - size, Math.max(0, x - size / 2)),
-    y: Math.min(image.naturalHeight - size, Math.max(0, y - size / 2)),
-    size,
-  };
-}
-
-function drawCrop(canvas, square) {
-  canvas.getContext('2d').drawImage(cropEdit.image, square.x, square.y, square.size, square.size,
-    0, 0, canvas.width, canvas.height);
-}
-
-function movePhoto(dx, dy) {
-  const square = cropSquare();
-  cropEdit.x = square.x + square.size / 2 + dx;
-  cropEdit.y = square.y + square.size / 2 + dy;
-  const moved = cropSquare();
-  cropEdit.x = moved.x + moved.size / 2;
-  cropEdit.y = moved.y + moved.size / 2;
-  drawCrop(cropPreview, moved);
+function showCropFrame(frame) {
+  cropEdit.frame = frame;
+  const { top, right, bottom, left } = frame;
+  cropFrame.style.inset = `${top * 100}% ${(1 - right) * 100}% ${(1 - bottom) * 100}% ${left * 100}%`;
+  for (const [edge, value] of Object.entries(frame)) cropPreview.style.setProperty('--crop-' + edge, value * 100 + '%');
 }
 
 byId('crop-photo').addEventListener('click', () => {
   if (!selection) return;
   const image = selection.sourceImage ?? selection.image;
-  cropEdit = {
-    image,
-    x: selection.cropFrame?.x ?? image.naturalWidth / 2,
-    y: selection.cropFrame?.y ?? image.naturalHeight / 2,
-  };
-  cropZoom.value = selection.cropFrame?.zoom ?? 1;
+  cropEdit = { image };
+  cropImage.src = image.src;
+  showCropFrame(selection.cropFrame ?? { left:.06, top:.06, right:.94, bottom:.94 });
   byId('photo-crop-status').textContent = '';
   cropDialog.showModal();
-  drawCrop(cropPreview, cropSquare());
 });
 byId('cancel-photo-crop').addEventListener('click', () => cropDialog.close());
 cropDialog.addEventListener('close', () => {
   cropEdit = undefined;
   cropDrag = undefined;
 });
-cropZoom.addEventListener('input', () => movePhoto(0, 0));
 cropPreview.addEventListener('pointerdown', event => {
-  if (event.button !== 0 || !event.isPrimary) return;
+  const handle = event.target.closest('[data-crop-handle]');
+  if (event.button !== 0 || !event.isPrimary || !handle) return;
+  const { width, height } = cropPreview.getBoundingClientRect();
+  if (!width || !height) return;
+  cropDrag = { id:event.pointerId, x:event.clientX, y:event.clientY, width, height,
+    handle:handle.dataset.cropHandle, frame:cropEdit.frame };
   cropPreview.setPointerCapture(event.pointerId);
-  cropDrag = { id: event.pointerId, x: event.clientX, y: event.clientY };
 });
 cropPreview.addEventListener('pointermove', event => {
   if (cropDrag?.id !== event.pointerId) return;
-  const scale = cropSquare().size / cropPreview.getBoundingClientRect().width;
-  movePhoto((cropDrag.x - event.clientX) * scale, (cropDrag.y - event.clientY) * scale);
-  cropDrag = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  const { frame, handle, x, y, width, height } = cropDrag;
+  showCropFrame(adjustPhotoCrop(frame, handle, (event.clientX - x) / width, (event.clientY - y) / height));
 });
 cropPreview.addEventListener('lostpointercapture', () => { cropDrag = undefined; });
 cropPreview.addEventListener('keydown', event => {
-  const directions = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
+  const handle = event.target.closest('[data-crop-handle]');
+  const directions = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
   const direction = directions[event.key];
-  if (!direction) return;
+  if (!handle || !direction) return;
   event.preventDefault();
-  const step = cropSquare().size / 12;
-  movePhoto(direction[0] * step, direction[1] * step);
+  showCropFrame(adjustPhotoCrop(cropEdit.frame, handle.dataset.cropHandle, direction[0] * .02, direction[1] * .02));
 });
 applyCrop.addEventListener('click', async () => {
   const edit = cropEdit;
   const current = selection;
-  const zoom = cropZoom.value;
-  const square = cropSquare();
+  const { frame, image: source } = edit;
+  const { naturalWidth, naturalHeight } = source;
+  const width = (frame.right - frame.left) * naturalWidth;
+  const height = (frame.bottom - frame.top) * naturalHeight;
+  const scale = Math.min(1, 1024 / Math.max(width, height));
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = Math.min(1024, Math.max(1, Math.round(square.size)));
-  drawCrop(canvas, square);
+  canvas.width = Math.max(1, Math.round(width * scale));
+  canvas.height = Math.max(1, Math.round(height * scale));
+  canvas.getContext('2d').drawImage(source, frame.left * naturalWidth, frame.top * naturalHeight, width, height,
+    0, 0, canvas.width, canvas.height);
   const image = new Image();
   image.src = canvas.toDataURL('image/png');
   applyCrop.disabled = true;
   try {
     await image.decode();
     if (edit !== cropEdit || current !== selection || !cropDialog.open) return;
-    selection = { ...current, sourceImage:edit.image, image,
-      cropFrame:{ x: square.x + square.size / 2, y: square.y + square.size / 2, zoom } };
+    selection = { ...current, sourceImage:source, image, cropFrame:frame };
     previewImage.src = image.src;
     farmChat.setPhoto(image);
     resetAnalysis();
@@ -270,7 +262,7 @@ applyCrop.addEventListener('click', async () => {
   }
 });
 
-function preparePixels(image, fraction, frame) {
+function preparePixels(image, fraction, frame, preserveAspect = false) {
   const size = 224;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
@@ -278,11 +270,14 @@ function preparePixels(image, fraction, frame) {
   context.fillStyle = 'rgb(255, 255, 255)';
   context.fillRect(0, 0, size, size);
   // The published processor resizes the shorter edge to 256 and center-crops to 224.
-  const crop = (frame?.size ?? Math.min(image.naturalWidth, image.naturalHeight)) * fraction;
-  const x = frame ? frame.x + (frame.size - crop) / 2 : (image.naturalWidth - crop) / 2;
-  const y = frame ? frame.y + (frame.size - crop) / 2 : (image.naturalHeight - crop) / 2;
-  context.drawImage(image, x, y,
-    crop, crop, 0, 0, size, size);
+  const edge = frame?.size ?? Math.min(image.naturalWidth, image.naturalHeight);
+  const width = (preserveAspect ? image.naturalWidth : edge) * fraction;
+  const height = (preserveAspect ? image.naturalHeight : edge) * fraction;
+  const x = frame ? frame.x + (frame.size - width) / 2 : (image.naturalWidth - width) / 2;
+  const y = frame ? frame.y + (frame.size - height) / 2 : (image.naturalHeight - height) / 2;
+  const scale = size / Math.max(width, height);
+  context.drawImage(image, x, y, width, height,
+    (size - width * scale) / 2, (size - height * scale) / 2, width * scale, height * scale);
   const rgba = context.getImageData(0, 0, size, size).data;
   const area = size * size;
   const pixels = new Float32Array(area * 3);
@@ -335,8 +330,9 @@ function analyzePhoto() {
   const promise = new Promise(done => { resolve = done; });
   activeRequest = { id, promise, resolve };
   try {
-    const views = [preparePixels(selection.image, selection.cropFrame ? 1 : 224 / 256)];
-    if (!selection.sample) views.push(preparePixels(selection.image, 240 / 256));
+    const cropped = Boolean(selection.cropFrame);
+    const views = [preparePixels(selection.image, cropped ? 1 : 224 / 256, undefined, cropped),
+      preparePixels(selection.image, 240 / 256, undefined, cropped)];
     const reframed = selection.camera && !selection.cropFrame ? cameraViews(selection.image) : [];
     const context = selection.camera && selection.sourceImage
       ? [preparePixels(selection.sourceImage, 224 / 256), preparePixels(selection.sourceImage, 240 / 256)] : [];
@@ -376,14 +372,6 @@ cropPicker.addEventListener('change', () => {
   farmChat.setPhoto(selection?.image);
   resetAnalysis();
   setStatus();
-});
-
-byId('example').addEventListener('click', () => {
-  const ticket = ++revision;
-  clearPhoto();
-  byId('scanner').focus();
-  setStatus('loadSample');
-  void showPhoto('./sample.jpg', '', true, ticket);
 });
 
 byId('clear').addEventListener('click', () => {
@@ -440,10 +428,6 @@ function renderCareReport() {
   reportActions.replaceChildren();
   reportActions.hidden = !careCycle || !match || scanCrop !== linkedCrop;
   if (reportActions.hidden) return;
-  if (selection?.sample) {
-    reportActions.append(element('p', t('sampleReportHelp')));
-    return;
-  }
   const control = element('button', t('attachReport'));
   control.type = 'button';
   control.className = 'button secondary';

@@ -1,14 +1,14 @@
 import { hostedScannerModel } from './scanner-assets.js';
 import { voiceClips } from './voice-clips.js';
 
-const cacheName = 'leafcheck-care-v101';
+const cacheName = 'leafcheck-care-v102';
 const scannerCache = 'leafcheck-scanner-v1';
 const root = new URL('./', self.location);
 const diaryFiles = ['', 'index.html', 'styles.css', 'care.css', 'care.js', 'care-store.js', 'care-rules.js',
   'care-copy.js', 'care-voice.js', 'care-spoken-values.js', 'care-import.js', 'care.webmanifest', 'favicon.svg',
   'conditions.js', 'scan-catalog.js', 'scanner-catalog.json', 'scanner-match.js', 'farm.jpg', 'farm-tools.jpg', 'farm-lines.svg', 'farm-helpers.png', 'farm-tips.js', 'languages.js', 'regional-copy.js', 'voice-clips.js']
   .map(path => new URL(path, root).href);
-const scanFiles = ['scanner.html', 'app.js', 'farm-chat.js', 'farm-chat-copy.js', 'messages.js', 'inference.js', 'scanner-assets.js', 'scan-catalog.js', 'scanner-catalog.json', 'scanner-match.js', 'leaf.jpg', 'sample.jpg']
+const scanFiles = ['scanner.html', 'app.js', 'farm-chat.js', 'farm-chat-copy.js', 'messages.js', 'inference.js', 'scanner-assets.js', 'scan-catalog.js', 'scanner-catalog.json', 'scanner-match.js', 'photo-crop.js', 'leaf.jpg']
   .map(path => new URL(path, root).href);
 const voiceFiles = Object.fromEntries(['en', 'hi', 'pa', 'gu', 'mr', 'te', 'ta'].map(language => [language,
   voiceClips.map(clip => new URL('voice-audio/' + language + '/' + clip + '.mp3', root).href)]));
