@@ -24,6 +24,7 @@ const cropPreview = byId('photo-crop-preview');
 const cropImage = byId('photo-crop-image');
 const cropFrame = byId('photo-crop-frame');
 const applyCrop = byId('apply-photo-crop');
+const restorePhoto = byId('restore-photo');
 
 const params = new URLSearchParams(location.search);
 const sampleFarm = params.get('sample') === '1';
@@ -129,6 +130,7 @@ function resetAnalysis() {
   activeRequest?.resolve();
   activeRequest = undefined;
   match = undefined;
+  restorePhoto.hidden = !selection?.cropFrame;
   renderCareReport();
 }
 
@@ -262,6 +264,16 @@ applyCrop.addEventListener('click', async () => {
   }
 });
 
+restorePhoto.addEventListener('click', () => {
+  if (!selection?.sourceImage) return;
+  const { sourceImage, cropFrame: _frame, ...original } = selection;
+  selection = { ...original, image:sourceImage };
+  previewImage.src = sourceImage.src;
+  farmChat.setPhoto(sourceImage);
+  resetAnalysis();
+  byId('crop-photo').focus();
+});
+
 function preparePixels(image, fraction, frame, preserveAspect = false) {
   const size = 224;
   const canvas = document.createElement('canvas');
@@ -363,7 +375,7 @@ async function answerPhoto(replyLanguage, tip) {
   if (!prediction) return combine(scanText(navigator.onLine ? 'error' : 'scanOfflineUnavailable'), tip);
   const predictedCrop = cropForClass(prediction.id);
   if (!matchesCrop(prediction, crop || predictedCrop)) {
-    return combine(say('uncertain'), say('retake'), tip || say('symptomAdvice'));
+    return combine(say('uncertain'), say(selection?.cropFrame ? 'cropMoreSpace' : 'retake'), tip || say('symptomAdvice'));
   }
   const condition = conditions[prediction.id];
   const entry = condition && localize('conditions', String(prediction.id), replyLanguage, condition[replyLanguage] ?? condition.en);
