@@ -75,7 +75,8 @@ let readinessCheck = 0;
 let events = [];
 let view = project(events);
 let displayedDay;
-let selectedId = (sampleMode ? sampleCycle : query.get('cycle')) || storage.getItem(selectionSlot);
+let linkedCycleId = sampleMode ? null : query.get('cycle');
+let selectedId = (sampleMode ? sampleCycle : linkedCycleId) || storage.getItem(selectionSlot);
 let mode;
 let report;
 let pageSize = 20;
@@ -609,6 +610,11 @@ function render() {
     ['plannedCrops', view.cycles.filter(cycle => !cycle.closed && cycle.planted > today)],
     ['harvestedCrops', view.cycles.filter(cycle => cycle.closed)]
   ].filter(([, cycles]) => cycles.length);
+  if (linkedCycleId && view.cycles.some(cycle => cycle.id === linkedCycleId)) {
+    selectedId = linkedCycleId;
+    linkedCycleId = null;
+    pageSize = 20;
+  }
   if (!selected()) selectedId = groups[0]?.[1][0].id;
   get('crop-controls').hidden = !view.cycles.length;
   const picker = get('cycles');
@@ -797,6 +803,7 @@ async function commit(kind, data, cycle = null, { quickWater = false, repeatWate
       await saveEvents([event]);
     }
     if (kind === 'cycle') {
+      linkedCycleId = null;
       selectedId = event.id;
       storage.setItem(selectionSlot, selectedId);
     }
@@ -1862,6 +1869,7 @@ async function forgetAccount() {
   key = null;
   needsSignIn = false;
   backupIssue = undefined;
+  linkedCycleId = null;
   selectedId = undefined;
   history.replaceState(null, '', location.pathname + location.search);
   notice();
@@ -1967,6 +1975,7 @@ for (const control of document.querySelectorAll('[data-continue-draft]')) contro
   const draft = availableDraft();
   if (!draft) return;
   if (draft.cycle && draft.cycle !== selectedId) {
+    linkedCycleId = null;
     selectedId = draft.cycle;
     storage.setItem(selectionSlot, selectedId);
     render();
@@ -1978,6 +1987,7 @@ get('edit-saved-entry').addEventListener('click', () => {
   const entry = cycle?.log.find(item => item.id === savedEntry.id);
   if (!entry) return notice('entryUnavailable');
   if (cycle.id !== selectedId) {
+    linkedCycleId = null;
     selectedId = cycle.id;
     storage.setItem(selectionSlot, selectedId);
     render();
@@ -2049,6 +2059,7 @@ editor.addEventListener('close', () => {
 get('cycles').addEventListener('change', event => {
   voice.stopReading();
   get('care-voice-status').textContent = '';
+  linkedCycleId = null;
   selectedId = event.target.value;
   storage.setItem(selectionSlot, selectedId);
   pageSize = 20;
