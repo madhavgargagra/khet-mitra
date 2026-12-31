@@ -5,6 +5,7 @@ import { createCareVoice } from './care-voice.js';
 import { copy, savedTextSize } from './care-copy.js';
 import { mountFarmTips } from './farm-tips.js';
 import { mountFarmChat } from './farm-chat.js';
+import { greenLeafFrame } from './scanner-match.js';
 import { farmChatText } from './farm-chat-copy.js';
 import { bilingual, localize, supportedLanguage } from './languages.js';
 
@@ -127,7 +128,7 @@ function clearPhoto() {
   resetAnalysis();
 }
 
-async function showPhoto(url, name, sample, ticket) {
+async function showPhoto(url, name, sample, ticket, camera = false) {
   farmChat.setPhoto(null, { loading: true });
   const image = new Image();
   image.src = url;
@@ -145,7 +146,7 @@ async function showPhoto(url, name, sample, ticket) {
     if (!sample) URL.revokeObjectURL(url);
     return;
   }
-  selection = { image, url, sample };
+  selection = { image, url, sample, camera };
   previewImage.src = url;
   byId('filename').textContent = sample ? farmChatText('examplePhoto', language) : name;
   dropzone.hidden = true;
@@ -157,7 +158,7 @@ async function showPhoto(url, name, sample, ticket) {
   farmChat.focusQuestion();
 }
 
-function chooseFile(file) {
+function chooseFile(file, camera = false) {
   if (!file) return;
   const ticket = ++revision;
   clearPhoto();
@@ -168,11 +169,11 @@ function chooseFile(file) {
     setStatus('tooBig');
   } else {
     setStatus();
-    void showPhoto(URL.createObjectURL(file), file.name, false, ticket);
+    void showPhoto(URL.createObjectURL(file), file.name, false, ticket, camera);
   }
 }
 
-function preparePixels(image, fraction) {
+function preparePixels(image, fraction, frame) {
   const size = 224;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
@@ -180,8 +181,10 @@ function preparePixels(image, fraction) {
   context.fillStyle = 'rgb(255, 255, 255)';
   context.fillRect(0, 0, size, size);
   // The published processor resizes the shorter edge to 256 and center-crops to 224.
-  const crop = Math.min(image.naturalWidth, image.naturalHeight) * fraction;
-  context.drawImage(image, (image.naturalWidth - crop) / 2, (image.naturalHeight - crop) / 2,
+  const crop = (frame?.size ?? Math.min(image.naturalWidth, image.naturalHeight)) * fraction;
+  const x = frame ? frame.x + (frame.size - crop) / 2 : (image.naturalWidth - crop) / 2;
+  const y = frame ? frame.y + (frame.size - crop) / 2 : (image.naturalHeight - crop) / 2;
+  context.drawImage(image, x, y,
     crop, crop, 0, 0, size, size);
   const rgba = context.getImageData(0, 0, size, size).data;
   const area = size * size;
@@ -192,6 +195,16 @@ function preparePixels(image, fraction) {
     }
   }
   return pixels;
+}
+
+function cameraViews(image) {
+  const grid = 64;
+  const thumbnail = document.createElement('canvas');
+  thumbnail.width = thumbnail.height = grid;
+  const context = thumbnail.getContext('2d', { willReadFrequently: true });
+  context.drawImage(image, 0, 0, grid, grid);
+  const frame = greenLeafFrame(context.getImageData(0, 0, grid, grid).data, grid, image.naturalWidth, image.naturalHeight);
+  return frame ? [preparePixels(image, 224 / 256, frame), preparePixels(image, 240 / 256, frame)] : [];
 }
 
 function finishAnalysis(prediction) {
@@ -227,7 +240,8 @@ function analyzePhoto() {
   try {
     const views = [preparePixels(selection.image, 224 / 256)];
     if (!selection.sample) views.push(preparePixels(selection.image, 240 / 256));
-    getWorker().postMessage({ requestId: id, views }, views.map(pixels => pixels.buffer));
+    const reframed = selection.camera ? cameraViews(selection.image) : [];
+    getWorker().postMessage({ requestId: id, views, reframed }, [...views, ...reframed].map(pixels => pixels.buffer));
   } catch {
     finishAnalysis();
   }
@@ -283,7 +297,7 @@ byId('pick').addEventListener('click', () => photoInput.click());
 byId('take').addEventListener('click', () => cameraInput.click());
 for (const input of [photoInput, cameraInput]) {
   input.addEventListener('change', () => {
-    chooseFile(input.files[0]);
+    chooseFile(input.files[0], input === cameraInput);
     input.value = '';
   });
 }

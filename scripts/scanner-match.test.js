@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { comparePhotoViews, passesMatchThreshold } from '../scanner-match.js';
+import { comparePhotoViews, greenLeafFrame, passesMatchThreshold, resolveReframedMatch } from '../scanner-match.js';
 import { healthyScan, matchesCrop, scanClasses, scanCrop, scanCropName, scanCrops, scanHint } from '../scan-catalog.js';
 import { conditions } from '../conditions.js';
 import { languageCodes } from '../languages.js';
@@ -34,6 +34,31 @@ test('all model classes map to the published crops and have readable results in 
   assert.equal(healthyScan(22), true);
   assert.equal(healthyScan(37), true);
   assert.equal(healthyScan(21), false);
+});
+
+test('camera framing finds an off-center green leaf and ignores a neutral background', () => {
+  const grid = 32;
+  const pixels = new Uint8ClampedArray(grid * grid * 4).fill(110);
+  assert.equal(greenLeafFrame(pixels, grid, 1200, 1600), null);
+  for (let row = 9; row < 22; row++) {
+    for (let column = 17; column < 28; column++) {
+      pixels.set([65, 135, 55, 255], (row * grid + column) * 4);
+    }
+  }
+  const frame = greenLeafFrame(pixels, grid, 1200, 1600);
+  assert.ok(frame.x + frame.size / 2 > 800);
+  assert.ok(frame.x + frame.size <= 1200);
+  assert.ok(frame.size < 1200);
+});
+
+test('a reframed match must pass both thresholds, agree with an original view and have no strong conflict', () => {
+  const weak = { id:29, score:.53, margin:.24 };
+  const strong = { id:29, score:.82, margin:.39 };
+  const conflict = { ...strong, id:32 };
+  assert.deepEqual(resolveReframedMatch([weak, weak], [strong, strong]), strong);
+  assert.deepEqual(resolveReframedMatch([weak, weak], [strong, weak]), weak);
+  assert.deepEqual(resolveReframedMatch([weak, weak], [conflict, conflict]), weak);
+  assert.equal(resolveReframedMatch([weak, conflict], [strong, strong]).unstable, true);
 });
 
 test('recognized non-tomato matches require the farmer’s selected crop and consistent photo views', () => {
