@@ -50,7 +50,8 @@ async function proxy(request, response, url) {
     const result = await fetch(new URL(url.pathname + url.search, upstream), {
       method: request.method, headers,
       body: size ? Buffer.concat(buffer) : undefined,
-      signal: AbortSignal.timeout(12_000)
+      // A free Render account service can take about a minute to wake up.
+      signal: AbortSignal.timeout(65_000)
     });
     response.writeHead(result.status, {
       'Content-Type': result.headers.get('content-type') || 'application/json',
