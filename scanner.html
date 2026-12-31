@@ -75,6 +75,7 @@
                     <select id="scan-crop"></select>
                   </label>
                   <div class="upload-actions">
+                    <button class="button secondary" id="crop-photo" type="button" data-chat="cropPhoto">Crop photo</button>
                     <button class="button secondary" id="clear" type="button" data-text="clear">Remove photo</button>
                   </div>
                 </div>
@@ -120,6 +121,21 @@
     </section>
 
   </main>
+  <dialog id="photo-crop-dialog" aria-labelledby="photo-crop-title">
+    <h2 id="photo-crop-title" data-chat="cropPhoto">Crop photo</h2>
+    <p id="photo-crop-help" data-chat="cropPhotoHelp">Drag the picture to center one leaf. Zoom in if needed.</p>
+    <canvas id="photo-crop-preview" width="320" height="320" tabindex="0"
+      aria-labelledby="photo-crop-title" aria-describedby="photo-crop-help"></canvas>
+    <label class="photo-crop-zoom">
+      <span data-chat="cropZoom">Zoom</span>
+      <input id="photo-crop-zoom" type="range" min="1" max="4" value="1" step=".05">
+    </label>
+    <div class="upload-actions">
+      <button class="button secondary" id="cancel-photo-crop" type="button" data-chat="cropCancel">Cancel</button>
+      <button class="button primary" id="apply-photo-crop" type="button" data-chat="cropApply">Use this crop</button>
+    </div>
+    <p id="photo-crop-status" class="voice-status" role="status"></p>
+  </dialog>
   <nav class="workspace-nav" id="workspace-nav" aria-label="Farm pages" data-aria="farmPages">
     <div class="workspace-nav-inner">
       <a href="./#plant" data-workspace-link="plant">
