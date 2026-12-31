@@ -59,6 +59,19 @@ class CropCareAPI(unittest.TestCase):
                 self.assertEqual(self.send([mismatch]).status_code, 409)
                 self.assertFalse(any(event["id"] == mismatch["id"] for event in self.send([]).json()["events"]))
 
+    def test_inconclusive_scan_syncs_without_a_condition(self):
+        cycle = self.cycle()
+        cycle["data"]["crop"] = "tomato"
+        diagnosis = create_event("log", {
+            "type": "diagnosis", "date": "2026-10-02",
+            "model": "plantvillage-mobilenetv2-95110a1",
+            "notes": "Retake in daylight",
+        }, cycle["id"])
+        response = self.send([cycle, diagnosis])
+        self.assertEqual(response.status_code, 200, response.text)
+        restored = next(event for event in self.send([]).json()["events"] if event["id"] == diagnosis["id"])
+        self.assertEqual(restored["data"], diagnosis["data"])
+
     def test_phone_signup_saves_a_name_before_any_crop_exists(self):
         credentials = {"phone": "+12025550149", "passphrase": "Quiet orchard under winter stars"}
         response = self.client.post(prefix + "/phone/accounts", json={**credentials,

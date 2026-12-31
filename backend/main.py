@@ -296,7 +296,7 @@ def synchronize(request: SyncRequest, key: Key):
                 if event["kind"] in {"logEdit", "logUndo"}:
                     validate_diary_change(event, known)
                 if event["kind"] == "log" and event["data"]["type"] == "diagnosis":
-                    new_diagnoses.setdefault(cycle["id"], []).append(event["data"]["condition"])
+                    new_diagnoses.setdefault(cycle["id"], []).append(event["data"].get("condition"))
                 if event["kind"] in {"log", "logEdit"} or (event["kind"] == "cycleEdit" and "planted" in event["data"]):
                     cycles_to_check.add(cycle["id"])
             session.add(FarmEvent(account_id=account.id, event_id=event["id"], cycle_id=event["cycle"],
