@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { dirname, extname, resolve } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { createFarmChat } from './farm-chat-api.mjs';
 
@@ -46,21 +47,40 @@ async function proxy(request, response, url) {
   for (const name of ['authorization', 'content-type']) {
     if (request.headers[name]) headers[name] = request.headers[name];
   }
+  const readOnly = request.method === 'GET' || request.method === 'HEAD';
+  const deadline = AbortSignal.timeout(65_000);
+  let backoff = 1000;
   try {
-    const result = await fetch(new URL(url.pathname + url.search, upstream), {
-      method: request.method, headers,
-      body: size ? Buffer.concat(buffer) : undefined,
-      // A free Render account service can take about a minute to wake up.
-      signal: AbortSignal.timeout(65_000)
-    });
-    response.writeHead(result.status, {
-      'Content-Type': result.headers.get('content-type') || 'application/json',
-      'Cache-Control': 'no-store'
-    }).end(Buffer.from(await result.arrayBuffer()));
+    const target = new URL(url.pathname + url.search, upstream);
+    while (!deadline.aborted && !response.destroyed) {
+      try {
+        const result = await fetch(target, {
+          method: request.method, headers, body: size ? Buffer.concat(buffer) : undefined,
+          signal: readOnly ? AbortSignal.any([deadline, AbortSignal.timeout(15_000)]) : deadline
+        });
+        if (![502, 503, 504].includes(result.status)) {
+          const body = Buffer.from(await result.arrayBuffer());
+          response.writeHead(result.status, {
+            'Content-Type': result.headers.get('content-type') || 'application/json',
+            'Cache-Control': 'no-store'
+          }).end(body);
+          return;
+        }
+        await result.body?.cancel();
+      } catch {
+        if (deadline.aborted) break;
+      }
+      // Retry reads during Render wake-up. The browser owns retrying diary sync.
+      if (!readOnly || response.destroyed) break;
+      await delay(backoff, undefined, { signal:deadline });
+      backoff = Math.min(8000, backoff * 2);
+    }
   } catch {
-    if (!response.headersSent) response.writeHead(503, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-    response.end(JSON.stringify({ detail: 'Crop Care service unavailable' }));
+    // The shared deadline can also expire during backoff.
   }
+  if (response.destroyed) return;
+  response.writeHead(503, { 'Content-Type':'application/json', 'Cache-Control':'no-store' })
+    .end(JSON.stringify({ detail:'Crop Care service unavailable' }));
 }
 
 export async function handleRequest(request, response) {
