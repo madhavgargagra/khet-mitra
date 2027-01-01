@@ -10,6 +10,32 @@ const root = dirname(fileURLToPath(import.meta.url));
 const host = process.env.HOST || '127.0.0.1';
 const upstream = process.env.CROP_CARE_API_URL || 'http://127.0.0.1:8008';
 const farmChat = createFarmChat();
+let renderWakeUrl;
+if (process.env.VERCEL === '1') {
+  try {
+    const health = new URL('/api/care/v1/health', upstream);
+    if (health.protocol === 'https:' && health.hostname.endsWith('.onrender.com')) renderWakeUrl = health.href;
+  } catch {
+    // The account proxy will report an unavailable service for an invalid URL.
+  }
+}
+let backendReadyUntil = 0;
+let readinessCheck;
+
+function backendReady() {
+  if (Date.now() < backendReadyUntil) return true;
+  readinessCheck ??= fetch(renderWakeUrl, { signal:AbortSignal.timeout(4_000) })
+    .then(async result => {
+      const ready = result.ok && (await result.json()).status === 'ok';
+      if (!result.ok) await result.body?.cancel();
+      if (ready) backendReadyUntil = Date.now() + 30_000;
+      return ready;
+    })
+    .catch(() => false)
+    .finally(() => { readinessCheck = undefined; });
+  return readinessCheck;
+}
+
 const types = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -47,6 +73,13 @@ async function proxy(request, response, url) {
   for (const name of ['authorization', 'content-type']) {
     if (request.headers[name]) headers[name] = request.headers[name];
   }
+  if (renderWakeUrl && request.method === 'POST' &&
+      ['/api/care/v1/phone/login', '/api/care/v1/sync'].includes(url.pathname) && !await backendReady()) {
+    // This response certifies that the incoming POST has not been forwarded.
+    response.writeHead(503, { 'Content-Type':'application/json', 'Cache-Control':'no-store' })
+      .end(JSON.stringify({ detail:'Crop Care service unavailable', wakeUrl:renderWakeUrl }));
+    return;
+  }
   const readOnly = request.method === 'GET' || request.method === 'HEAD';
   const deadline = AbortSignal.timeout(65_000);
   let backoff = 1000;
@@ -60,14 +93,17 @@ async function proxy(request, response, url) {
         });
         if (![502, 503, 504].includes(result.status)) {
           const body = Buffer.from(await result.arrayBuffer());
+          if (renderWakeUrl) backendReadyUntil = Date.now() + 30_000;
           response.writeHead(result.status, {
             'Content-Type': result.headers.get('content-type') || 'application/json',
             'Cache-Control': 'no-store'
           }).end(body);
           return;
         }
+        backendReadyUntil = 0;
         await result.body?.cancel();
       } catch {
+        backendReadyUntil = 0;
         if (deadline.aborted) break;
       }
       // Retry reads during Render wake-up. The browser owns retrying diary sync.
