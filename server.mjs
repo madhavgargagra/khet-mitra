@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import https from 'node:https';
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { dirname, extname, resolve } from 'node:path';
@@ -22,17 +23,33 @@ if (process.env.VERCEL === '1') {
 let backendReadyUntil = 0;
 let readinessCheck;
 
+async function waitForRender() {
+  // Render handles a plain server-to-server health request differently from browser fetches while asleep.
+  const signal = AbortSignal.timeout(52_000);
+  while (!signal.aborted) {
+    const ready = await new Promise(resolve => {
+      const request = https.get(renderWakeUrl, {
+        headers:{ Accept:'*/*' }, signal
+      }, response => {
+        const ready = response.statusCode === 200 && /^application\/json\b/i.test(response.headers['content-type'] || '');
+        response.on('error', () => {});
+        response.resume();
+        resolve(ready);
+      });
+      request.on('error', () => resolve(false));
+    });
+    if (ready) {
+      backendReadyUntil = Date.now() + 30_000;
+      return true;
+    }
+    await delay(2000, undefined, { signal }).catch(() => {});
+  }
+  return false;
+}
+
 function backendReady() {
   if (Date.now() < backendReadyUntil) return true;
-  readinessCheck ??= fetch(renderWakeUrl, { signal:AbortSignal.timeout(4_000) })
-    .then(async result => {
-      const ready = result.ok && (await result.json()).status === 'ok';
-      if (!result.ok) await result.body?.cancel();
-      if (ready) backendReadyUntil = Date.now() + 30_000;
-      return ready;
-    })
-    .catch(() => false)
-    .finally(() => { readinessCheck = undefined; });
+  readinessCheck ??= waitForRender().finally(() => { readinessCheck = undefined; });
   return readinessCheck;
 }
 
@@ -75,9 +92,8 @@ async function proxy(request, response, url) {
   }
   if (renderWakeUrl && request.method === 'POST' &&
       ['/api/care/v1/phone/login', '/api/care/v1/sync'].includes(url.pathname) && !await backendReady()) {
-    // This response certifies that the incoming POST has not been forwarded.
     response.writeHead(503, { 'Content-Type':'application/json', 'Cache-Control':'no-store' })
-      .end(JSON.stringify({ detail:'Crop Care service unavailable', wakeUrl:renderWakeUrl }));
+      .end(JSON.stringify({ detail:'Crop Care service unavailable' }));
     return;
   }
   const readOnly = request.method === 'GET' || request.method === 'HEAD';

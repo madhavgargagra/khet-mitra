@@ -109,35 +109,13 @@ export async function api(path, key, options = {}) {
   const headers = { ...options.headers };
   if (key) headers.Authorization = 'Bearer ' + key;
   if (options.body) headers['Content-Type'] = 'application/json';
-  const send = () => fetch('./api/care/v1/' + path, {
+  const response = await fetch('./api/care/v1/' + path, {
     ...options, headers, cache: 'no-store', signal: AbortSignal.timeout(75_000)
   });
-  let response = await send();
-  let detail = response.ok ? null : await response.json().catch(() => null);
-  if (response.status === 503 && typeof detail?.wakeUrl === 'string' && ['phone/login', 'sync'].includes(path)) {
-    let wake;
-    try { wake = new URL(detail.wakeUrl); } catch { /* Ignore malformed wake URLs. */ }
-    if (wake?.protocol === 'https:' && wake.hostname.endsWith('.onrender.com') && !wake.port &&
-        !wake.username && !wake.password && !wake.search && !wake.hash && wake.pathname === '/api/care/v1/health') {
-      const deadline = Date.now() + 70_000;
-      // Render can wake from the browser's network even if the Vercel proxy cannot reach it.
-      await fetch(wake.href, {
-        mode:'no-cors', credentials:'omit', cache:'no-store', redirect:'error',
-        referrerPolicy:'no-referrer', signal:AbortSignal.timeout(65_000)
-      }).catch(() => {});
-      let delay = 0;
-      do {
-        if (delay) await new Promise(resolve => setTimeout(resolve, delay));
-        response = await send();
-        detail = response.ok ? null : await response.json().catch(() => null);
-        delay = delay ? Math.min(8_000, delay * 2) : 2_000;
-        // A repeated POST is safe only if the proxy says the preceding POST was held.
-      } while (response.status === 503 && detail?.wakeUrl === wake.href && Date.now() + delay < deadline);
-    }
-  }
   if (!response.ok) {
     const error = new Error('Crop Care API: ' + response.status);
     error.status = response.status;
+    const detail = await response.json().catch(() => null);
     if (typeof detail?.detail === 'string') error.detail = detail.detail;
     throw error;
   }

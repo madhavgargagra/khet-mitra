@@ -1,14 +1,30 @@
 import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
 import { createServer } from 'node:http';
+import https from 'node:https';
+import { PassThrough } from 'node:stream';
 import { test } from 'node:test';
 
-test('a cold Render account request wakes from the browser and forwards the sign-in once', async t => {
+test('cold Render sign-in waits for a plain health request and forwards the sign-in once', async t => {
   const upstream = 'https://account-test.onrender.com';
   const health = upstream + '/api/care/v1/health';
   const outgoing = [];
-  let ready = false;
+  let checks = 0;
   process.env.CROP_CARE_API_URL = upstream;
   process.env.VERCEL = '1';
+  t.mock.method(https, 'get', (url, options, callback) => {
+    assert.equal(url, health);
+    assert.deepEqual(options.headers, { Accept:'*/*' });
+    checks++;
+    const upstreamResponse = new PassThrough();
+    upstreamResponse.statusCode = checks === 1 ? 502 : 200;
+    upstreamResponse.headers = { 'content-type': checks === 1 ? 'text/html' : 'application/json' };
+    queueMicrotask(() => {
+      callback(upstreamResponse);
+      upstreamResponse.end();
+    });
+    return new EventEmitter();
+  });
   const { handleRequest } = await import('../server.mjs');
   const server = createServer(handleRequest);
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -17,33 +33,25 @@ test('a cold Render account request wakes from the browser and forwards the sign
   const originalFetch = globalThis.fetch;
   t.mock.method(globalThis, 'fetch', async (target, options = {}) => {
     const url = String(target);
-    if (url.startsWith('./')) return originalFetch(new URL(url, origin), options);
+    if (!url.startsWith(upstream)) return originalFetch(target, options);
     outgoing.push({ url, options });
-    if (url === health && options.mode === 'no-cors') {
-      assert.equal(options.credentials, 'omit');
-      assert.equal(options.referrerPolicy, 'no-referrer');
-      assert.equal(options.body, undefined);
-      assert.equal(options.headers, undefined);
-      ready = true;
-      return new Response();
-    }
-    if (url === health) return Response.json({ status:'ok' }, { status:ready ? 200 : 503 });
     if (url.endsWith('/phone/login')) return Response.json({ key:'test-session' });
     return new Response('upstream unavailable', { status:502 });
   });
-  globalThis.location = { search:'' };
-  globalThis.indexedDB = { open:() => ({}) };
-  const { api } = await import('../care-store.js');
   const body = JSON.stringify({ phone:'test-phone', passphrase:'test phrase' });
 
-  assert.deepEqual(await api('phone/login', null, { method:'POST', body }), { key:'test-session' });
-  assert.deepEqual(outgoing.map(({ url }) => url), [
-    health, health, health, upstream + '/api/care/v1/phone/login'
-  ]);
-  assert.equal(outgoing[3].options.body.toString(), body);
-  await assert.rejects(api('sync', 'test-session', {
+  const login = await fetch(origin + '/api/care/v1/phone/login', {
+    method:'POST', headers:{ 'Content-Type':'application/json' }, body
+  });
+  assert.deepEqual(await login.json(), { key:'test-session' });
+  assert.equal(checks, 2);
+  assert.equal(outgoing.length, 1);
+  assert.equal(outgoing[0].options.body.toString(), body);
+
+  const sync = await fetch(origin + '/api/care/v1/sync', {
     method:'POST', body:'{"events":[]}'
-  }), { status:503 });
+  });
+  assert.equal(sync.status, 503);
+  assert.equal(checks, 2);
   assert.equal(outgoing.filter(({ url }) => url.endsWith('/sync')).length, 1);
-  assert.equal(outgoing.filter(({ options }) => options.mode === 'no-cors').length, 1);
 });
