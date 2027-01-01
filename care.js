@@ -1748,6 +1748,7 @@ async function submitPhoneForm(action) {
     const phone = get('edit-phone').value;
     const registration = signingUp ? { profile:profileData({ name }) } : {};
     const recoveryKey = recovering ? get('edit-key').value.trim() : null;
+    if (signingIn) get('sign-in-progress').textContent = text('signInProgress');
     const result = await api(path, action === 'phoneLink' ? key : recoveryKey, {
       method:'POST', body:JSON.stringify({ phone, passphrase, ...registration })
     });
@@ -1779,6 +1780,7 @@ async function submitPhoneForm(action) {
       error.status === 429 ? 'signInLimited' : 'phoneServiceError'));
     return;
   } finally {
+    if (signingIn) get('sign-in-progress').textContent = '';
     accountChanging = false;
     save.disabled = false;
   }

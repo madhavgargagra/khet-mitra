@@ -91,6 +91,8 @@ body:has(.workspace-nav:not([hidden])) .care-main { padding-top: clamp(.9rem, 3v
 .field-readiness p { margin-top: .45rem; color: var(--muted); }
 #field-open-scanner { margin-top: .5rem; }
 #notice:not(:empty), #editor-error:not(:empty) { margin-block: .45rem; padding: .35rem .55rem; background: var(--caution-fill); color: var(--caution-ink); }
+#sign-in-progress:empty { margin: 0; }
+#sign-in-progress:not(:empty) { margin-block: .45rem; padding: .35rem .55rem; background: var(--soft); color: var(--green); }
 #edit-saved-entry { margin-bottom: .35rem; }
 body:is([data-care-page="language"], [data-care-page="text-size"], [data-care-page="account"]) :is(.site-header, footer) { display: none; }
 body:is([data-care-page="language"], [data-care-page="text-size"], [data-care-page="account"]) .care-main {
