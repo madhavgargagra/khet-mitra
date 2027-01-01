@@ -47,6 +47,16 @@ For hosting, configure `GEMINI_API_KEY` as a server secret and serve the site an
 
 The free web service can take about a minute to wake after 15 minutes of idle time. The sample diary is stored in the browser. Phone sign-in and cross-device backup also require the separate FastAPI service and durable database storage. [Render Free plan](https://render.com/docs/free)
 
+### Try a separate Vercel preview
+
+The repository includes a Vercel build for the static app and Node handlers for the two API routes. Run `node scripts/build-vercel.mjs` to build the public assets in `dist`. Import the repository in Vercel using its root directory and the included `vercel.json`. [Vercel Node.js runtime](https://vercel.com/docs/functions/runtimes/node-js)
+
+For a portfolio preview, open `/?sample=1` to try the diary and offline scanner. Enable Gemini by adding `GEMINI_API_KEY` to the preview environment. To test sign-in and backup, set `CROP_CARE_API_URL` in that environment to a separate FastAPI service backed by a test database. The current Render site can continue serving the portfolio link.
+
+### Prepare for the field
+
+Open **Account → Ready for the field** while connected. The diary gets ready first and the app downloads voice tips for the selected language. Use **Download scanner** if you want photo checks offline. Diary changes are saved on the device and the app retries temporary backup failures while it is open and connected.
+
 ## How it works
 
 - The browser crops the photo and normalizes its RGB values using the model's published preprocessing settings.

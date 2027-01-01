@@ -23,7 +23,7 @@ const types = {
   '.mp3': 'audio/mpeg',
   '.webmanifest': 'application/manifest+json'
 };
-const files = new Set([
+export const publicFiles = new Set([
   'index.html', 'scanner.html', 'styles.css', 'care.css', 'care.js', 'care-store.js',
   'care-rules.js', 'care-copy.js', 'care-voice.js', 'care-spoken-values.js', 'care-import.js', 'care-sw.js', 'care.webmanifest',
   'app.js', 'farm-chat.js', 'farm-chat-copy.js', 'conditions.js', 'messages.js', 'inference.js', 'scanner-assets.js', 'scanner-match.js', 'scan-catalog.js', 'scanner-catalog.json', 'favicon.svg', 'leaf.jpg', 'sample.jpg', 'farm.jpg', 'farm-tools.jpg', 'farm-lines.svg', 'farm-helpers.png', 'farm-tips.js', 'languages.js', 'regional-copy.js', 'voice-clips.js',
@@ -63,7 +63,7 @@ async function proxy(request, response, url) {
   }
 }
 
-createServer(async (request, response) => {
+export async function handleRequest(request, response) {
   try {
     const url = new URL(request.url, 'http://localhost');
     if (url.pathname === '/api/farm-chat') {
@@ -76,7 +76,7 @@ createServer(async (request, response) => {
     }
     const file = url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname.slice(1));
     const voiceClip = /^voice-audio\/(en|hi|pa|gu|mr|te|ta)\/[A-Za-z][A-Za-z0-9-]*\.mp3$/.test(file);
-    if (!files.has(file) && !voiceClip) {
+    if (!publicFiles.has(file) && !voiceClip) {
       response.writeHead(404).end();
       return;
     }
@@ -97,6 +97,10 @@ createServer(async (request, response) => {
     if (!response.headersSent) response.writeHead(404);
     response.end();
   }
-}).listen(Number(process.env.PORT ?? 4173), host, function () {
-  console.log(`Khet Mitra listening on ${host}:${this.address().port}`);
-});
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  createServer(handleRequest).listen(Number(process.env.PORT ?? 4173), host, function () {
+    console.log(`Khet Mitra listening on ${host}:${this.address().port}`);
+  });
+}

@@ -89,6 +89,9 @@ let editingCropDetails;
 let editingReminder;
 let repeatWateringDate;
 let backupIssue;
+let backupRetry;
+let backupRetryDelay = 2000;
+let scannerPreparing = false;
 let editingDraft;
 let importSession;
 let noticeKey;
@@ -248,13 +251,15 @@ function renderState() {
 function renderFieldReadiness() {
   const indicators = { diary:'offline-readiness', voice:'offline-voice-tips', scanner:'offline-scanner' };
   for (const [kind, id] of Object.entries(indicators)) {
+    const preparing = (kind === 'voice' && fieldReadiness?.voicePreparing) || (kind === 'scanner' && scannerPreparing);
     const state = fieldReadiness?.[kind];
     const indicator = get(id);
-    const message = text(state === undefined ? 'fieldChecking' : state ? 'fieldReady' : 'fieldNotReady');
+    const message = text(preparing ? 'offlinePreparing' : state === undefined ? 'fieldChecking' : state ? 'fieldReady' : 'fieldNotReady');
     if (indicator.textContent !== message) indicator.textContent = message;
-    indicator.dataset.state = state === undefined ? 'checking' : state ? 'ready' : 'missing';
+    indicator.dataset.state = preparing || state === undefined ? 'checking' : state ? 'ready' : 'missing';
   }
   get('prepare-scanner').hidden = fieldReadiness?.scanner !== false;
+  get('download-scanner').disabled = scannerPreparing || !navigator.onLine || !navigator.serviceWorker?.controller;
   get('offline-access-help').hidden = fieldReadiness?.diary !== false && fieldReadiness?.voice !== false;
 }
 
@@ -270,10 +275,18 @@ async function checkOfflineReadiness() {
         channel.port1.close();
         resolve(value);
       };
-      const timeout = setTimeout(() => finish(null), 5000);
-      channel.port1.onmessage = event => finish(event.data);
+      let timeout = setTimeout(() => finish(null), 5000);
+      channel.port1.onmessage = ({ data }) => {
+        if (data?.voicePreparing && attempt === readinessCheck) {
+          fieldReadiness = data;
+          renderFieldReadiness();
+          clearTimeout(timeout);
+          timeout = setTimeout(() => finish(null), 120000);
+        } else finish(data);
+      };
       try {
-        worker.postMessage({ type:'check-field-offline', language:lang, repair:navigator.onLine }, [channel.port2]);
+        worker.postMessage({ type:'check-field-offline', language:lang,
+          repair:navigator.onLine && (setupLanguageChosen || sampleMode) }, [channel.port2]);
       } catch {
         finish(null);
       }
@@ -281,12 +294,30 @@ async function checkOfflineReadiness() {
   }
   if (attempt !== readinessCheck) return;
   fieldReadiness = {
-    diary: result?.diary === true,
+    diary: (result?.diary ?? fieldReadiness?.diary) === true,
     voice: result?.voice === true && Boolean(window.AudioContext || window.webkitAudioContext),
     scanner: result?.scanner === true
   };
   renderFieldReadiness();
 }
+
+get('download-scanner').addEventListener('click', async () => {
+  const worker = navigator.serviceWorker?.controller;
+  if (!worker || !navigator.onLine || scannerPreparing) return;
+  scannerPreparing = true;
+  renderFieldReadiness();
+  await new Promise(resolve => {
+    const channel = new MessageChannel();
+    const finish = () => { clearTimeout(timeout); channel.port1.close(); resolve(); };
+    const timeout = setTimeout(finish, 120000);
+    channel.port1.onmessage = finish;
+    try { worker.postMessage({ type:'prepare-field-scanner' }, [channel.port2]); }
+    catch { finish(); }
+  });
+  scannerPreparing = false;
+  renderFieldReadiness();
+  void checkOfflineReadiness();
+});
 
 function recordList(cycle) {
   const filter = get('filter').value;
@@ -733,11 +764,13 @@ async function refresh() {
 }
 
 async function synchronize() {
-  if (sampleMode || syncing || accountChanging || !key || !navigator.onLine) return false;
+  if (sampleMode || syncing || accountChanging || !key || needsSignIn || !navigator.onLine) return false;
+  clearTimeout(backupRetry);
   const syncKey = key;
   syncing = true;
   let completed = false;
   let appliedBatch = false;
+  let retry = false;
   renderState();
   try {
     const dependent = new Set(['logEdit','logUndo','done','postpone','reminderDate','reminderCancel']);
@@ -765,18 +798,26 @@ async function synchronize() {
     }
     storage.removeItem(restoreSlot);
     backupIssue = undefined;
+    backupRetryDelay = 2000;
     await refresh();
     completed = true;
     return true;
   } catch (error) {
+    if (storage.getItem(keySlot) !== syncKey) return false;
+    retry = error.status === 408 || error.status === 429 || error.status >= 500 ||
+      ['TypeError', 'TimeoutError', 'AbortError'].includes(error.name);
     if (error.status === 401 && storage.getItem(phoneLinkedSlot)) needsSignIn = true;
-    backupIssue = [401, 409, 422].includes(error.status) ? 'backupReview' : 'backupTryAgain';
+    backupIssue = retry ? 'backupTryAgain' : 'backupReview';
     if (appliedBatch && storage.getItem(keySlot) === syncKey) await refresh().catch(() => {});
-    notice(error.status === 401 ? 'sessionExpired' : error.status === 409 || error.status === 422 ? 'conflict' : 'serverError', savedEntry);
+    if (!retry) notice(error.status === 401 ? 'sessionExpired' : error.status === 409 || error.status === 422 ? 'conflict' : 'serverError', savedEntry);
     return false;
   } finally {
     syncing = false;
     renderState();
+    if (retry && key === syncKey && navigator.onLine) {
+      backupRetry = setTimeout(() => { if (key === syncKey) void synchronize(); }, backupRetryDelay);
+      backupRetryDelay = Math.min(60000, backupRetryDelay * 2);
+    }
     if (completed && events.some(event => !event.synced)) void synchronize();
   }
 }
@@ -1651,6 +1692,8 @@ function showRecoveryResult(recoveryKey, phone) {
 }
 
 function rememberAccount(newKey, accountId, { phoneLinked = false, phoneSession = false, keepCursor = false, restore = false } = {}) {
+  clearTimeout(backupRetry);
+  backupRetryDelay = 2000;
   if (accountId) storage.setItem(accountIdSlot, accountId);
   else storage.removeItem(accountIdSlot);
   if (phoneLinked) storage.setItem(phoneLinkedSlot, '1');
@@ -1856,6 +1899,8 @@ function renderAccount(showSignInHelp = fields.querySelector('[data-account-help
 }
 
 async function forgetAccount() {
+  clearTimeout(backupRetry);
+  backupRetryDelay = 2000;
   await clearEvents();
   storage.removeItem(cursorSlot);
   storage.removeItem(lastBackupSlot);
@@ -2202,8 +2247,8 @@ get('setup-change-language').addEventListener('click', () => {
   renderSetup();
   get('setup-language-title').focus();
 });
-window.addEventListener('online', () => { renderState(); void checkOfflineReadiness(); void synchronize(); });
-window.addEventListener('offline', () => { renderState(); void checkOfflineReadiness(); });
+window.addEventListener('online', () => { backupRetryDelay = 2000; renderState(); void checkOfflineReadiness(); void synchronize(); });
+window.addEventListener('offline', () => { clearTimeout(backupRetry); renderState(); void checkOfflineReadiness(); });
 window.addEventListener('focus', () => {
   if (!booted) return;
   if (!get('account-page').hidden || !fieldReadiness?.diary || !fieldReadiness?.voice) void checkOfflineReadiness();
@@ -2223,6 +2268,7 @@ window.addEventListener('storage', event => {
   }
 });
 window.addEventListener('pagehide', () => {
+  clearTimeout(backupRetry);
   voice.stopReading();
   voice.stopDictation();
 });
@@ -2232,6 +2278,7 @@ window.addEventListener('pageshow', event => {
   if (languageCodes.includes(currentLanguage) && currentLanguage !== lang) chooseLanguage(currentLanguage);
   applyTextSize();
   if (!get('account-page').hidden) void checkOfflineReadiness();
+  if (event.persisted) void synchronize();
 });
 setInterval(() => {
   if (selected() && !editor.open && !get('reminders').contains(document.activeElement)) {

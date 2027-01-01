@@ -1,5 +1,7 @@
 vendor/plant-disease*.onnx
 node_modules/
+dist/
+.vercel/
 .hallmark/
 .env
 .env.*
