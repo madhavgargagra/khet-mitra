@@ -124,6 +124,7 @@ export const copy = {
   reminderAlertsHelp:['You can check this list offline. Device alerts may only appear while Crop Care is open.','यह सूची बिना इंटरनेट देख सकते हैं। फ़ोन पर अलर्ट फसल देखभाल खुली होने पर ही आ सकते हैं।'],
   backupSignInNeeded:['Saved here. Sign in again to resume backup.','इस डिवाइस में सहेजा गया। बैकअप फिर शुरू करने के लिए दोबारा साइन इन करें।'],
   backupTryAgain:['Saved on this device. Backup pending.','इस डिवाइस में सहेजा गया। बैकअप बाकी है।'],
+  backupInProgress:['Backing up your diary…','आपकी डायरी का बैकअप हो रहा है…'],
   backupReview:['Saved here. Review backup in Farm settings.','इस डिवाइस में सहेजा गया। खेत की सेटिंग में बैकअप देखें।'],
   diaryOptions:['More options','और विकल्प'],
   anotherDate:['Another date','दूसरी तारीख'],

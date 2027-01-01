@@ -82,6 +82,25 @@ body:has(.workspace-nav:not([hidden])) .care-main { padding-top: clamp(.9rem, 3v
 .backup-status { color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums; margin-top: .65rem; }
 .backup-status > summary { width: fit-content; max-width: 100%; padding: .3rem .1rem; }
 .backup-status p { margin-bottom: .25rem; }
+#backup-progress { margin: 0; }
+#backup-progress:not(:empty) {
+  max-width: 624px;
+  margin: 0 auto .25rem;
+  padding: .35rem .65rem;
+  border-radius: .45rem;
+  background: var(--soft);
+  color: var(--green);
+  text-align: center;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+body:has(#account-page:not([hidden])) #backup-progress { display: none; }
+html:has(.workspace-nav:not([hidden]) #backup-progress:not(:empty)):not(:has(#account-page:not([hidden]))) {
+  scroll-padding-bottom: calc(7.25rem + env(safe-area-inset-bottom));
+}
+body:has(.workspace-nav:not([hidden]) #backup-progress:not(:empty)):not(:has(#account-page:not([hidden]))) {
+  padding-bottom: calc(6.9rem + env(safe-area-inset-bottom));
+}
 .field-readiness { margin-top: .85rem; }
 .field-readiness ul { margin: .35rem 0; padding: 0; list-style: none; }
 .field-readiness li { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .25rem .55rem; padding: .4rem 0; border-bottom: 1px solid var(--line); }

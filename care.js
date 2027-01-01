@@ -219,10 +219,14 @@ function makeOptions(control, values, current) {
 function renderState() {
   const pending = events.some(event => !event.synced);
   const state = !key ? 'local' : needsSignIn ? 'backupSignInNeeded' : !navigator.onLine ?
-    (pending ? 'offlinePending' : 'offlineBackedUp') : syncing ? 'syncing' : backupIssue || (pending ? 'pending' : 'online');
+    (pending ? 'offlinePending' : 'offlineBackedUp') : syncing ? (pending ? 'backupInProgress' : 'syncing') :
+    backupIssue || (pending ? 'pending' : 'online');
   const status = get('workspace-status');
   const message = text(state);
   if (status.textContent !== message) status.textContent = message;
+  const progress = get('backup-progress');
+  const progressMessage = state === 'backupInProgress' ? message : '';
+  if (progress.textContent !== progressMessage) progress.textContent = progressMessage;
   get('backup-sign-in').hidden = !needsSignIn || !navigator.onLine;
   renderFieldReadiness();
   const onlineActions = get('online-tools-actions');

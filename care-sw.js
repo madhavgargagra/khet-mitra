@@ -1,7 +1,7 @@
 import { hostedScannerModel } from './scanner-assets.js';
 import { voiceClips } from './voice-clips.js';
 
-const cacheName = 'leafcheck-care-v108';
+const cacheName = 'leafcheck-care-v109';
 const scannerCache = 'leafcheck-scanner-v1';
 const voiceCache = 'leafcheck-voice-regional-neural-2';
 const previousVoiceCache = 'leafcheck-care-v104';
