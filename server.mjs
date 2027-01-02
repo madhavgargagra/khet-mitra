@@ -76,6 +76,8 @@ export const publicFiles = new Set([
 ]);
 
 async function proxy(request, response, url) {
+  const signingIn = request.method === 'POST' && url.pathname === '/api/care/v1/phone/login';
+  const started = performance.now();
   const buffer = [];
   let size = 0;
   for await (const chunk of request) {
@@ -91,7 +93,10 @@ async function proxy(request, response, url) {
     if (request.headers[name]) headers[name] = request.headers[name];
   }
   if (renderWakeUrl && request.method === 'POST' &&
-      ['/api/care/v1/phone/login', '/api/care/v1/sync'].includes(url.pathname) && !await backendReady()) {
+      ['/api/care/v1/phone/login', '/api/care/v1/phone/accounts', '/api/care/v1/sync'].includes(url.pathname) &&
+      !await backendReady()) {
+    if (signingIn) console.warn('crop_care_sign_in backend_not_ready ms=%d', Math.round(performance.now() - started));
+    if (response.destroyed) return;
     response.writeHead(503, { 'Content-Type':'application/json', 'Cache-Control':'no-store' })
       .end(JSON.stringify({ detail:'Crop Care service unavailable' }));
     return;
@@ -109,6 +114,9 @@ async function proxy(request, response, url) {
         });
         if (![502, 503, 504].includes(result.status)) {
           const body = Buffer.from(await result.arrayBuffer());
+          if (signingIn && performance.now() - started >= 10_000) {
+            console.info('crop_care_sign_in upstream_status=%d ms=%d', result.status, Math.round(performance.now() - started));
+          }
           if (renderWakeUrl) backendReadyUntil = Date.now() + 30_000;
           response.writeHead(result.status, {
             'Content-Type': result.headers.get('content-type') || 'application/json',
@@ -130,6 +138,7 @@ async function proxy(request, response, url) {
   } catch {
     // The shared deadline can also expire during backoff.
   }
+  if (signingIn) console.warn('crop_care_sign_in upstream_unavailable ms=%d', Math.round(performance.now() - started));
   if (response.destroyed) return;
   response.writeHead(503, { 'Content-Type':'application/json', 'Cache-Control':'no-store' })
     .end(JSON.stringify({ detail:'Crop Care service unavailable' }));

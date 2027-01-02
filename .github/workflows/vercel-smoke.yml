@@ -1,0 +1,42 @@
+name: Vercel smoke test
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  statuses: read
+
+concurrency:
+  group: khet-mitra-live-smoke
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Wait for Vercel production
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in {1..30}; do
+            status="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/status" --jq '[.statuses[] | select(.context == "Vercel")][0].state // "waiting"')"
+            case "$status" in
+              success) exit 0 ;;
+              error|failure) echo "Vercel deployment failed"; exit 1 ;;
+            esac
+            sleep 10
+          done
+          echo "Vercel had not finished after five minutes"
+          exit 1
+      - name: Test the live diary in English and Hindi
+        run: node scripts/smoke-vercel.mjs https://khet-mitra-rho.vercel.app

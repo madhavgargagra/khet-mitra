@@ -110,7 +110,7 @@ export async function api(path, key, options = {}) {
   if (key) headers.Authorization = 'Bearer ' + key;
   if (options.body) headers['Content-Type'] = 'application/json';
   const response = await fetch('./api/care/v1/' + path, {
-    ...options, headers, cache: 'no-store', signal: AbortSignal.timeout(75_000)
+    ...options, headers, cache: 'no-store', signal: AbortSignal.timeout(125_000)
   });
   if (!response.ok) {
     const error = new Error('Crop Care API: ' + response.status);

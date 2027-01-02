@@ -4,7 +4,7 @@
   "buildCommand": "node scripts/build-vercel.mjs",
   "outputDirectory": "dist",
   "functions": {
-    "api/crop-care.mjs": { "maxDuration": 75 }
+    "api/crop-care.mjs": { "maxDuration": 120 }
   },
   "rewrites": [
     { "source": "/api/care/v1/:carePreviewPath*", "destination": "/api/crop-care?carePreviewPath=:carePreviewPath*" }

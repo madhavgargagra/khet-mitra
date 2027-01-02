@@ -57,6 +57,16 @@ For a portfolio preview, open `/?sample=1` to try the diary and offline scanner.
 
 Open **Account → Ready for the field** while connected. The diary gets ready first and the app downloads voice tips for the selected language. Use **Download scanner** if you want photo checks offline. Diary changes are saved on the device and the app retries temporary backup failures while it is open and connected.
 
+### Release checks
+
+The Vercel smoke test waits for the production deployment and checks Hindi and English sign-in, reopening the diary offline, and automatic watering backup after a lost server response. It creates and removes a disposable diary. To run it directly, use Node.js 22 or later and Chrome.
+
+```sh
+node scripts/smoke-vercel.mjs https://khet-mitra-rho.vercel.app
+```
+
+The [regional voice review](REGIONAL-VOICE-REVIEW.md) records the offline audio audit and provides sample clips for native speakers to check.
+
 ## How it works
 
 - The browser crops the photo and normalizes its RGB values using the model's published preprocessing settings.
